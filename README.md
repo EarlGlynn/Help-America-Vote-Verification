@@ -8,7 +8,8 @@ An [HAVV-analysis](https://github.com/EarlGlynn/HAVV-analysis) repository docume
 
 In the past the weekly HAVV data was released as a new tab in an ever-growing "entire HAVV dataset," which was an Excel file.
 
-The last weekly update SSA made to this this Excel file was the 2025-04-05 tab.  This "final" old-style file can still be [downloaded from the Wayback Machine](https://web.archive.org/web/20260427033723/https:/www.ssa.gov/data/havv/) from the [April 27, 2026 HAVV Transactions by State page](https://web.archive.org/web/20260427033723/https:/www.ssa.gov/data/havv/).
+The last weekly update SSA made to this this Excel file was the 2025-04-05 tab.  This "final" old-style `havv-weekly-usage.xlsx` file can still be [downloaded from the Wayback Machine](https://web.archive.org/web/20260427033723/https://www.ssa.gov/data/havv/havv-weekly-usage.xlsx)
+from the [April 27, 2026 HAVV Transactions by State page](https://web.archive.org/web/20260427033723/https:/www.ssa.gov/data/havv/).
 
 HTML versions of the weekly HAVV releases from Jan. 8, 2011 through Apr. 11, 2026 can be viewed on Wayback using the "Choose a Week" selection.
 
