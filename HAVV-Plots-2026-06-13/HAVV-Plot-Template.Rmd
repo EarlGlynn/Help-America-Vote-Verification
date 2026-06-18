@@ -1,0 +1,646 @@
+---
+output:
+  html_document:
+    code_download: true
+    theme: cerulean
+    toc: yes
+    toc_depth:  3
+    toc_float:
+      collapsed:  yes
+      smooth_scroll: yes
+    number_sections: yes
+    code_folding:  show
+    
+params:
+  DataDate:       "2026-06-13"
+  #Filename:       "K:/Data-Farm/US-Government/HAVV/HAVV-Data-2026-06-17/State/_USTotal_-HAVV-2011-01-08-thru-2026-06-13.xlsx"
+  Filename:       "K:/Data-Farm/US-Government/HAVV/HAVV-Data-2026-06-17/State/Kansas-HAVV-2011-01-08-thru-2026-06-13.xlsx"
+  FirstYear:      2011   # this should be odd number   # 2011, 2019, 2023
+  LastYear:       2027
+  AxisMonthShift:    0
+  #TargetState:     "_USTotal_"
+  TargetState:     "Kansas"
+  StatePlot:      "State"      # relative path
+  ShowPlots:      TRUE         # show plots in notebook
+  
+title: "Help America Vote Verification (HAVV) Data -- `r params$TargetState`"
+author: "Earl F Glynn<br><small>watchdoglab.substack.com</small>"
+date:   "<small>`r Sys.Date()`</small>"
+---
+
+```{r TableOfContents, echo = FALSE}
+# http://biostat.mc.vanderbilt.edu/wiki/Main/KnitrHtmlTemplate
+require(Hmisc)    # provides knitrSet and other functions
+knitrSet(lang = 'markdown',   # If using blogdown: knitrSet(lang='blogdown')
+         fig.align = 'left',
+         w = 6.5,
+         h = 4.5,
+         cache = FALSE)
+```
+
+`r hidingTOC(buttonLabel = "Outline")`
+
+```{r startYourEngines, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  comment = NA)
+
+time.1 <- Sys.time()
+```
+
+# Backstage {.tabset .tabset-fade .tabset-pills}
+
+## {.active}
+
+## Constants
+
+```{r}
+EXCEL_LIMIT <- 2^20
+```
+
+## Packages
+
+```{r Packages}
+library(tidyverse)
+library(lubridate)   # date functions
+```
+
+Display formatting
+
+```{r Display}
+library(kableExtra)  # kable_styling
+```
+
+I/O
+
+```{r IO}
+library(readxl)      # read_xlsx
+library(readr)       # write_csv
+library(writexl)     # write_xlsx
+```
+
+Graphics
+
+```{r Graphics}
+library(scales)      # comma, comma_format
+library(ggpubr)
+library(cowplot)     # align_plots
+```
+
+## ggplot theme
+
+[ggplot Themes Gallery](https://www.datanovia.com/en/blog/ggplot-themes-gallery/)
+
+```{r ggplotTheme}
+theme_set(theme_minimal() +
+
+          theme(
+                  axis.text             = element_text(size = 12),
+                  axis.title            = element_text(size = 14),
+
+                  legend.position       = "bottom",
+
+                  plot.caption          = element_text(hjust = c(0.0, 1.0),
+                                                       size = 8),
+                  plot.caption.position = "plot",
+
+                  plot.title.position   = "plot",
+                  plot.title            = element_text(size = 14),
+                  plot.subtitle         = element_text(size = 12, color = "blue"),
+
+                  strip.background      = element_rect(fill = "aliceblue"),
+                  strip.text            = element_text(size = 14),
+
+                  title                 = element_text(size = 14))
+               )
+
+COLOR_BAR     <- "skyblue"
+COLOR_OUTLINE <- "grey80"
+```
+
+## Helper functions
+
+```{r Helpers}
+Show <- function(data, caption="", bigMark="",
+                 height = NULL, width = NULL, ...)
+{
+  data                                       |>
+  kable("html", caption=caption,
+        format.args=list(big.mark=bigMark))  |>
+  kable_styling(bootstrap_options=c("striped", "bordered", "condensed"),
+                position="left",
+                full_width=FALSE, ...)       |>
+  scroll_box(height = height, width = width)
+}
+```
+
+# Setup
+
+```{r Caption}
+CAPTION <- paste0("Source:  Social Security Help America Vote Verification (HAVV) ",
+                  "Transactions by State\nHAVV History + Recent ",
+                  params$DataDate)
+
+stamp   <- paste("efg", format(Sys.time(), "%Y-%m-%d"))
+```
+
+```{r}
+filename <- params$Filename
+havvWeekly <- read_xlsx(filename) 
+nrow(havvWeekly)
+```
+
+Target Data Range
+
+```{r TargetState}
+TargetState <-
+  havvWeekly                         |>
+  filter(
+          Year >= params$FirstYear,
+          Year <= params$LastYear
+        )                            
+
+dim(TargetState)
+```
+
+## Rectangle and labels setup
+
+```{r}
+firstElection <- params$FirstYear + 1   # Assumes FirstYear is odd
+
+xmin <- seq(from = as.POSIXct(paste0(firstElection, "-01-01")), 
+            to   = as.POSIXct("2026-01-01"), 
+            by   = "2 years" )
+
+xmax <- seq(from = as.POSIXct(paste0(firstElection, "-12-31")), 
+            to   = as.POSIXct("2026-12-31"), 
+            by   = "2 years" )
+
+xmid <- seq(from = as.POSIXct(paste0(firstElection, "-06-30")), 
+            to   = as.POSIXct("2026-06-30"), 
+            by   = "2 years" )
+
+rectLabel <- as.character( seq(firstElection, 2026, 2) )
+```
+
+# Stats
+
+```{r}
+havvStats <-
+  TargetState |>
+  mutate (
+           Deceased = `Single Deceased Match` +  `Multiple Deceased Match`
+         )                      |>
+  summarize(
+             TotalTransactions  = sum(`Total Transactions`, na.rm = TRUE),
+             TotalMatched       = sum(Matched,              na.rm = TRUE),
+             `Total No Match`   = sum(`No Match`,           na.rm = TRUE),
+             TotalDeceasedMatch = sum(Deceased,             nr.rm = TRUE)
+           )                    |>
+  mutate(
+           `Percent No Match`       = round(100 * `Total No Match`   / TotalTransactions, 3),
+           `Percent Match Deceased` = round(100 * TotalDeceasedMatch / TotalMatched,      3),
+           State                    = params$TargetState,
+           Weeks                    = nrow(TargetState)
+        )                          |>
+  relocate(State, Weeks)
+
+havvStats |> Show(bigMark = ",")
+```
+
+
+```{r}
+fivenumTibble <- function(x, prefix = NULL)
+{
+  stats <- fivenum(x)
+  names(stats) <- paste0(prefix, c("Min", "Q1", "Median", "Q3", "Max"))
+  
+  return(as_tibble_row(stats))
+}
+```
+
+```{r}
+statsTransactions <- fivenumTibble(TargetState$`Total Transactions`, "Trans")
+statsTransactions |> Show()
+```
+
+Percent `No Match`
+
+```{r}
+statsNoMatch <- fivenumTibble(TargetState$`Percent No Match`, "NoMatch")
+statsNoMatch |> Show()
+```
+
+Percent `Deceased Match`
+
+```{r}
+statsDeceased <- fivenumTibble(TargetState$`Percent Match Deceased`, "Deceased")  
+statsDeceased |> Show()
+```
+
+```{r}
+havvStats <- 
+   bind_cols(havvStats, statsTransactions, statsNoMatch, statsDeceased)
+```
+
+```{r}
+havvStats |> Show()
+```
+
+```{r}
+statsFilename <- paste0("HAVV-State-Stats-", params$FirstYear, "-", params$LastYear - 1, ".csv")
+
+if (file.exists(statsFilename))
+{
+  write_csv(havvStats, statsFilename, append = TRUE)
+} else
+{
+  write_csv(havvStats, statsFilename)
+}
+```
+
+
+# Plots
+
+To do:  create single function to plot these three
+
+## Total Transactions
+
+```{r SetRange}
+startDate <- as.POSIXct( paste0(params$FirstYear, "-01-01") )
+endDate   <- startDate + 
+             years(params$LastYear - params$FirstYear) - 
+             months(params$AxisMonthShift)
+
+c(startDate, endDate)
+```
+
+```{r}
+plotTransactions <- 
+  ggplot(TargetState, aes(x = Date, y = `Total Transactions`))   +
+  
+  annotate("rect", 
+            xmin = xmin, xmax = xmax,
+            ymin = -Inf, ymax =  Inf,
+            fill = "lightgrey",
+            alpha = 0.2
+          )                                                      +
+  annotate("text", 
+            x     = xmid,
+            y     = Inf,
+            vjust = 1,  # push down from top
+            label = rectLabel,
+            color = "darkgrey"
+          )                                                      +
+  
+  geom_step(size = 1.25, color = "blue")                         +
+
+  scale_x_datetime(
+                    date_labels  = "%Y",                         # "%Y\n%m"
+                    limits       = c(startDate, endDate),
+                    
+                    # Major ticks = exact year starts (matches your geom_vline)
+                    breaks = function(limits) 
+                             {
+                               seq(floor_date(limits[1], "year"), 
+                                   ceiling_date(limits[2], "year"), 
+                                   by = "1 year")
+                             },
+                    
+                    minor_breaks = function(limits) 
+                                   {
+                                     seq(floor_date(limits[1], "quarter"), 
+                                         ceiling_date(limits[2], "quarter"), 
+                                         by = "3 months")
+                                   }
+                  )                                                          +
+  guides(
+          x = guide_axis(minor.ticks = TRUE)
+        )                                                                    +  
+  scale_y_continuous(limits = c(0, NA),
+                     labels = label_number(scale = 0.001, suffix = "K", big.mark = ""))     +
+  
+  #geom_vline(xintercept = seq(from = startDate, to = endDate, by = "year" ),
+  #             color = "grey", linetype = "dashed", size = 1)                +
+  
+  labs( 
+         title = paste0("HAVV Data for ", params$TargetState, ":  Weekly Total Transactions"),
+         x = "Week",
+         y = "Total Transactions",
+         caption = c(CAPTION, stamp)
+       )                                                                     +
+  theme(
+          panel.grid.minor.x = element_blank(),  # these do not align correctly
+          panel.grid.major.x = element_line(color = "darkgrey", linewidth = 0.5),
+          
+          panel.grid.minor.y = element_blank(),  # these are not wanted
+          
+          # Control tick appearance
+          axis.ticks.length = unit(5, "pt"),
+          axis.ticks.x.bottom = element_line(color = "darkgrey", linewidth = 0.8),
+          
+          axis.minor.ticks.length = unit(2.5, "pt"),     # shorter minor ticks
+          axis.minor.ticks.x.bottom = element_line(color = "darkgrey", linewidth = 0.5)
+       )
+```
+
+```{r TotalTransactions, fig.width = 10, fig.height = 3.5, warning = FALSE}
+if (params$ShowPlots)
+{
+  print(plotTransactions)
+}
+```
+
+## Percent `No Match`
+
+```{r}
+plotNoMatch <-
+  ggplot(TargetState, aes(x = Date, y = `Percent No Match`))     +
+  
+  annotate("rect", 
+            xmin = xmin, xmax = xmax,
+            ymin = -Inf, ymax =  Inf,
+            fill = "lightgrey",
+            alpha = 0.2
+          )                                                      +
+  annotate("text", 
+            x     = xmid,
+            y     = Inf,
+            vjust = 1,  # push down from top
+            label = rectLabel,
+            color = "darkgrey"
+          )                                                      +
+  
+  geom_step(size = 1.25, color = "red")                          +
+
+  scale_x_datetime(
+                    date_labels  = "%Y",                         # "%Y\n%m"
+                    limits       = c(startDate, endDate),
+
+                    # Major ticks = exact year starts (matches your geom_vline)
+                    breaks = function(limits)
+                             {
+                               seq(floor_date(limits[1], "year"),
+                                   ceiling_date(limits[2], "year"),
+                                   by = "1 year")
+                             },
+
+                    minor_breaks = function(limits)
+                                   {
+                                     seq(floor_date(limits[1], "quarter"),
+                                         ceiling_date(limits[2], "quarter"),
+                                         by = "3 months")
+                                   }
+                  )                                                          +
+  guides(
+          x = guide_axis(minor.ticks = TRUE)
+        )                                                                    +        
+  
+  scale_y_continuous(limits = c(0, NA),
+                     labels = scales::comma)                                 +
+  
+  #geom_vline(xintercept = seq(from = startDate, to = endDate, by = "year" ),
+  #             color = "grey", linetype = "dashed", size = 1)               +
+  
+  labs(
+         title = paste0("HAVV Data for ", params$TargetState, ":  Percent 'No Match' Transactions"),
+         x = "Week",
+         y = "Percent 'No Match'",
+         caption = c(CAPTION, stamp)
+       )                                                                     +
+  theme(
+          panel.grid.minor.x = element_blank(),  # these do not align correctly
+          panel.grid.major.x = element_line(color = "darkgrey", linewidth = 0.5),
+
+          panel.grid.minor.y = element_blank(),  # these are not wanted
+
+          # Control tick appearance
+          axis.ticks.length = unit(5, "pt"),
+          axis.ticks.x.bottom = element_line(color = "darkgrey", linewidth = 0.8),
+
+          axis.minor.ticks.length = unit(2.5, "pt"),     # shorter minor ticks
+          axis.minor.ticks.x.bottom = element_line(color = "darkgrey", linewidth = 0.5)
+       )    
+```
+
+```{r PercentNoMatch, fig.width = 10, fig.height = 3.5, warning = FALSE}
+if (params$ShowPlots)
+{
+  print(plotNoMatch)
+}
+```
+
+## Percent `Deceased Match`
+
+```{r}
+plotDeceasedMatch <-
+  ggplot(TargetState, aes(x = Date, y = `Percent Match Deceased`)) +
+  
+ annotate("rect", 
+            xmin = xmin, xmax = xmax,
+            ymin = -Inf, ymax =  Inf,
+            fill = "lightgrey",
+            alpha = 0.2
+          )                                                      +
+  annotate("text", 
+            x     = xmid,
+            y     = Inf,
+            vjust = 1,  # push down from top
+            label = rectLabel,
+            color = "darkgrey"
+          )                                                      +
+  
+  geom_step(size = 1.25, color = "black")                        +
+
+   scale_x_datetime(
+                    date_labels  = "%Y",                         # "%Y\n%m"
+                    limits       = c(startDate, endDate),
+
+                    # Major ticks = exact year starts (matches your geom_vline)
+                    breaks = function(limits)
+                             {
+                               seq(floor_date(limits[1], "year"),
+                                   ceiling_date(limits[2], "year"),
+                                   by = "1 year")
+                             },
+
+                    minor_breaks = function(limits)
+                                   {
+                                     seq(floor_date(limits[1], "quarter"),
+                                         ceiling_date(limits[2], "quarter"),
+                                         by = "3 months")
+                                   }
+                  )                                                          +
+  guides(
+          x = guide_axis(minor.ticks = TRUE)
+        )                                                                    +              
+  
+  scale_y_continuous(limits = c(0, NA),
+                     labels = scales::comma )                                +
+  
+  #geom_vline(xintercept = seq(from = startDate, to = endDate, by = "year" ),
+  #             color = "grey", linetype = "dashed", size = 1)               +
+  
+  labs(
+         title = paste0("HAVV Data for ", params$TargetState, ":  Percent 'Deceased Match'"),
+         x = "Week",
+         y = "Percent 'Deceased Match'",
+         caption = c(CAPTION, stamp)
+       )                                                                     +
+  theme(
+          panel.grid.minor.x = element_blank(),  # these do not align correctly
+          panel.grid.major.x = element_line(color = "darkgrey", linewidth = 0.5),
+
+          panel.grid.minor.y = element_blank(),  # these are not wanted
+
+          # Control tick appearance
+          axis.ticks.length = unit(5, "pt"),
+          axis.ticks.x.bottom = element_line(color = "darkgrey", linewidth = 0.8),
+
+          axis.minor.ticks.length = unit(2.5, "pt"),     # shorter minor ticks
+          axis.minor.ticks.x.bottom = element_line(color = "darkgrey", linewidth = 0.5)
+       )                             
+```
+
+```{r PercentDeceasedMatch, fig.width = 10, fig.height = 3.5, warning = FALSE}
+if (params$ShowPlots)
+{
+  print(plotDeceasedMatch)
+}
+```
+
+# Align plots
+
+```{r, fig.width = 8.5, fig.height = 11, warning = FALSE}
+aligned <- align_plots(plotTransactions, plotNoMatch, plotDeceasedMatch, align = "v")
+```
+
+
+```{r StackPlots, fig.width = 10, fig.height = 10.5, warning = FALSE}
+if (params$ShowPlots)
+{
+   plot_grid(aligned[[1]], aligned[[2]], aligned[[3]], ncol = 1, align = "v", axis = "l") 
+}
+```
+
+
+# Save files
+
+```{r}
+STATE_PLOT_DIR <- paste0(params$StatePlot,   "-",
+                         params$FirstYear,   "-",
+                         params$LastYear - 1, 
+                         "/", 
+                         params$TargetState, 
+                         "/")
+if (!dir.exists(STATE_PLOT_DIR))
+{
+  dir.create(STATE_PLOT_DIR, recursive = TRUE)
+}
+```
+
+```{r}
+baseName <- paste0(STATE_PLOT_DIR, params$TargetState, "-", params$DataDate, "-")
+```
+
+## HAVV data
+
+```{r}
+file.copy(from = filename, 
+          to = paste0(STATE_PLOT_DIR, basename(filename)))
+```
+
+## SVGs
+
+### Transactions
+
+```{r}
+svg(paste0(baseName, "Transactions.svg"), width = 10, height = 3.5, pointsize = 12)
+  plot_grid(aligned[[1]])
+dev.off()
+```
+
+### No Match Percent
+
+```{r}
+svg(paste0(baseName, "NoMatch.svg"), width = 10, height = 3.5, pointsize = 12)
+  plot_grid(aligned[[2]])
+dev.off()
+```
+
+### Deceased Percent
+
+```{r}
+svg(paste0(baseName, "Deceased.svg"), width = 10, height = 3.5, pointsize = 12)
+  plot_grid(aligned[[3]])
+dev.off()
+```
+
+### All three plots
+
+```{r}
+svg(paste0(baseName, "All.svg"), width = 10, height = 10.5, pointsize = 12)
+  plot_grid(aligned[[1]], aligned[[2]], aligned[[3]], ncol = 1, align = "v", axis = "l") 
+dev.off()
+```
+
+## PNGs
+
+### Transactions
+
+```{r}
+png(paste0(baseName, "Transactions.png"), width = 10, height = 3.5, pointsize = 12,
+    units = "in", res = 300)
+  plot_grid(aligned[[1]])
+dev.off()
+```
+
+### No Match Percent
+
+```{r}
+png(paste0(baseName, "NoMatch.png"), width = 10, height = 3.5, pointsize = 12,
+    units = "in", res = 300)
+  plot_grid(aligned[[2]])
+dev.off()
+```
+
+### Deceased Percent
+
+```{r}
+png(paste0(baseName, "Deceased.png"), width = 10, height = 3.5, pointsize = 12,
+    units = "in", res = 300)
+  plot_grid(aligned[[3]])
+dev.off()
+```
+
+### All three plots
+
+```{r}
+png(paste0(baseName, "All.png"), width = 10, height = 10.5, pointsize = 12,
+    units = "in", res = 300)
+  plot_grid(aligned[[1]], aligned[[2]], aligned[[3]], ncol = 1, align = "v", axis = "l")
+dev.off()
+```
+
+# Epilog {.tabset .tabset-fade .tabset-pills}
+
+## {.active}
+
+## Session Info
+
+```{r devtoolsSessionInfo}
+devtools::session_info()
+```
+
+</div>
+
+```{r epilogDeltaTime, echo=FALSE}
+time.2 <- Sys.time()
+processingTime <- paste("Processing time:", sprintf("%.1f",
+                        as.numeric(difftime(time.2,
+                                            time.1, units="secs"))), "secs\n")
+```
+
+`r processingTime`
+`r format(time.2, "%Y-%m-%d %H%M")`
+
