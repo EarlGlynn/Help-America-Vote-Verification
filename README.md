@@ -38,9 +38,11 @@ This old data may be useful in exploring irregularities in the current HAVV data
 
 ![alt text](graphics/HAVV-Updates-Reconciles-with-Archive.png "Reconcile HAVV archive with current update")
 
-## Step 3. Plot HAVV time series for Alabama
+## Step 3. Plot HAVV time series for state(s)
 
 Let's use the State of Alabama for the example plots.
+
+Plots for other states can be [viewed in this folder](https://github.com/EarlGlynn/Help-America-Vote-Verification/tree/main/HAVV-Plots-2026-06-13/State-2011-2026).
 
 ### 2011 - 2026 HAVV Data Series
 
