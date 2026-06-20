@@ -1,6 +1,9 @@
 # Help America Vote Verification (HAVV) Analysis
 
-** under construction **
+Related technical article:
+
+[New Help America Vote Verification files from Social Security Administration in June 2026](https://watchdoglab.substack.com/p/new-help-america-vote-verification)
+*SSA introduced new files in June after failing to update machine readable HAVV files for over a year*
 
 ## Old SSA HAVV Data
 
@@ -23,7 +26,27 @@ This old data may be useful in exploring irregularities in the current HAVV data
 
 ---
 
-## New SSA HAVV Data (June 2026)
+## New SSA HAVV Data Portal (June 2026)
 
 ![alt text](graphics/New-SSA-HAVV-page-2026.png "SSA Open Data Portal in 2026 for HAVV Transactions by State")
+
+## Step 1. Convert HAVV archive data to "tidy" format
+
+![alt text](graphics/HAVV-Archive-Data-to-Tidy-Format.png "Convert HAVV archive to tidy format")
+
+## Step 2. Reconcile HAVV archive data with current update
+
+![alt text](graphics/HAVV-Updates-Reconciles-with-Archive.png "Reconcile HAVV archive with current update")
+
+## Step 3. Plot HAVV time series for Alabama
+
+Let's use the State of Alabama for the example plots.
+
+### 2011 - 2026 HAVV Data Series
+
+![alt text](graphics/Alabama-2011-2026.png "HAVV Transactions / No Match / Deceased Match")
+
+### 2023 - 2026 HAVV Data Series
+
+![alt text](graphics/Alabama-2023-2026.png "HAVV Transactions / No Match / Deceased Match")
 
