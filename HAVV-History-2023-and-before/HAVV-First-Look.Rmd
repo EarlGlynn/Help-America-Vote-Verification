@@ -84,7 +84,9 @@ Show <- function(data, caption="", bigMark="",
 
 # Background
 
-SSA reorganized the HAVV online site to be part of a "SSA Open DatA Portal" in June 2026.
+SSA reorganized the HAVV online site to be part of a "SSA Open DatA Portal" in mid-June 2026.
+
+Some additional changes were made to the historical file by late June 2026.
 
 This script is now only needed for the historical data, Janauary 2011 - April 2023.
 
@@ -124,444 +126,150 @@ The following list describes the types of data in the HAVV dataset.
 
 9. **Multiple Matches Found - At least one alive and at least one deceased**: The total number of verification requests where there are multiple matches on name, date of birth, and the last four digits of the SSN, and at least one of the number holders is alive and at least one of the number holders is deceased.
 
-## HAVV Historical File
+# HAVV Historical File
 
-This script only deals with the "new" history file with data from Jan. 2011 through Apr. 2023:  `havv-weekly-usage.xlsx"
+This script only deals with the "new" history file with data from Jan. 2011 through Apr. 2023:  `havv-weekly-usage.csv"
 
-Prior to about April 2025 the SSA updated this Excel file with new weekly data, but then silently stopped updating it, which rendered this script useless.
+[Changed from .xlsx format to .csv format in late June 2026.]
 
 HAVV data in much of 2025 and early 2026 was difficult to access since HTML files had to be scraped to get the data.
 
 ```{r}
-basename <- "havv-weekly-usage"
-filename <- paste0(basename, ".xlsx")
+baseURL <- "https://www.ssa.gov/data/"    
+filename <- "havv-weekly-usage.csv"
+```
 
-file.info(filename) |> Show(bigMark = ",")
+```{r}
+weeklyUsage <- "havv-weekly-usage.csv"
+download.file(paste0(baseURL, filename),
+              weeklyUsage,
+              "wget",
+              mode="wb", quiet=TRUE)      
+```
+
+```{r}
+file.info(filename)                                     |> 
+  select(-isdir, -mode, -atime, -exe, -uname, -udomain) |>
+  Show(bigMark = ",")
 ```
 
 ```{r}
 md5sum(filename)  # Record `md5sum` so future changes can be detected
 ```
 
-## Sheets in Excel file
+# Read HAVV history file
 
-Read list of sheet names in Excel file.
+Add some percentages to aid comparisons among states.
 
-Create tibble to record info about each sheet.
-
-```{r}
-sheets <-
-  tibble(
-           name = excel_sheets(filename),
-           rows = 0,
-           cols = 0,
-           columnNameMatch = FALSE,
-           rowNameMatch    = FALSE
-        )
-
-dim(sheets)
-```
-
-First and last weeks in history file
+Add `Year` to simplify filtering.
 
 ```{r}
-firstWeek <- sheets$name[nrow(sheets)]
-lastWeek <- sheets$name[1]
-
-c(firstWeek, lastWeek)
-```
-
-## `sheet` checks
-
-Are any weeks missing?
-
-```{r}
-weeks <-
-  sheets                             |>
-  filter(str_sub(name, 1, 1) != "t") |>  # ignore "total" sheets
-  pull(name)                         |>
-  ymd()
-```
-
-No missing weeks, except one problem to explore.
-
-```{r}
-which(is.na(diff(weeks) == days(-7)))
-```
-
-```{r}
-weeks[294:296]
-```
-
-Some problem with week 2017-09-09 with NA here.
-
-Do all sheets start with a year number or word "total".  
-
-No.  One oddball name.
-
-```{r}
-table(str_sub(sheets$name, 1, 4))
-```
-
-Problem:  Sheet "09092017" should be named "2017-09-09", which explains only 51 weeks in 2017.
-
-Based on breaking a year into weeks, most years have 52 weeks, but sometimes there are 53.
-
-Why did'nt SSA break the "History" by a set of years, instead of mid-2023?
-
-```{r}
-sheets$name
-```
-
-# Last weekly update
-
-Let's standardize on column names in last sheet
-
-## Raw data
-
-```{r}
-lastSheet <-
-  read_xlsx(filename,
-            sheet     = lastWeek,
-            col_names = FALSE,   # names wrapped over 4 rows
-            col_types = "text")  # don't guess types
-
-dim(lastSheet)
-```
-
-```{r}
-write_xlsx(lastSheet, paste0("HAVV-Last-Sheet-", lastWeek, ".xlsx"))
-```
-
-## Sheet header with column names
-
-All data files should have four rows of column names and one row of dashes
-
-```{r}
-HEADER_ROWS <- 5
-```
-
-```{r}
-lastHeader <-   head(lastSheet, HEADER_ROWS)
-lastHeader[is.na(lastHeader)] <- "-"      # Replace NAs with "-"
-
-lastHeader |> Show()
-```
-
-## Column names
-
-Combine first four rows of header as column name
-
-Use these headers as "norm" for all sheets
-
-```{r}
-smash <- function(header, index)
-{
-  pull(header, index) |> str_flatten(collapse = "|")
-}
-```
-
-Apply to all 10 columns
-
-```{r}
-lastColumnNames <- 1:10 |> map_chr(\(x) smash(lastHeader, x))
-lastColumnNames
-```
-
-## Rows names
-
-Are state names in the same order in all sheets?
-
-```{r}
-lastRowNames <- lastSheet |> pull(`...1`)
-lastRowNames[is.na(lastRowNames)] <- "-"
-
-lastRowNames
-```
-
-Note:  early sheets `2011-01-15` through `2011-03-12` used the plural `Totals` instead.
-
-The older form will be replaced with the recent form below when the sheets are combined.
-
-# Validation checks
-
-## Dimensions
-
-Do all sheets have the same dimensions?  Same number of rows and columns?
-
-Let's use `lastSheet` as the "norm".
-
-See [Suppress message of new names](https://github.com/tidyverse/tibble/issues/1549) for info about `.name_repair`.
-
-Use `for` loop here in case there are problems to explore.
-
-```{r}
-for (i in 1:nrow(sheets))
-{
-  havv <- read_xlsx(filename,
-                    sheet        = sheets$name[i],
-                    col_names    = FALSE,
-                    .name_repair = "unique_quiet",
-                    col_types    = "text")  # don't guess types
-  sheets$rows[i] <- nrow(havv)
-  sheets$cols[i] <- ncol(havv)
-
-  # Show only names of problem sheets
-  if (nrow(havv) != nrow(lastSheet)  |
-      ncol(havv) != ncol(lastSheet)  |
-      str_sub(sheets$name[i], 1, 1) == "0")  # one oddball name
-  {
-    cat(i, sheets$name[i], nrow(havv), ncol(havv), "\n")
-
-    write_xlsx(havv, paste0("Problem-HAVV-Sheet-", sheets$name[i], ".xlsx"))
-  }
-}
-```
-
-Review of problem sheets:
-
-* `09092017` has the wrong date format.  Should be:  `2017-09-09`
-
-* `2014-01-04` has 13 extra "blank" rows after the Total row, followed by a row of numbers without any explanation.  What are these numbers?
-
-`27752  0  18522  9230  9081  147  2  0  0`
-
-* `2013-09-07` through `2013-07-27` have 16,000+ extra "blank" columns
-
-The sheets with 16138 columns could be a problem, but the extra columns can be ignored.
-
-## Column and row names
-
-Do sheets all have same 5-line column names?  [Yes, except for one]
-
-Do sheets all have same state row names in the same order?  [Not in past years; might be OK?]
-
-Again, use `lastSheet` as the norm.
-
-Look at headers, look at first column, in all sheets.
-
-Use `for` loop here in case there are problems to explore.
-
-```{r}
-for (i in 1:nrow(sheets))
-{
-  havv <- read_xlsx(filename,
-                    sheet        = sheets$name[i],
-                    col_names    = FALSE,
-                    .name_repair = "unique_quiet",
-                    col_types    = "text")  # don't guess types
-
-  header <- head(havv, HEADER_ROWS)
-  header[is.na(header)] <- "-"
-  columnNames <- 1:10 |> map_chr(\(x) smash(header, x))
-
-  # Show only column names of problem sheets
-  if (!all(columnNames == lastColumnNames))
-  {
-    cat(i, sheets$name[i], "Column names mismatch\n")
-    cat(columnNames, "\n")
-
-    write_xlsx(havv, paste0("Problem-HAVV-Sheet-Column-Names-", sheets$name[i], ".xlsx"))
-
-  } else {
-     sheets$columnNameMatch[i] <- TRUE
-  }
-
-  rowNames <- havv |> pull(`...1`)
-  rowNames[is.na(rowNames)] <- "-"
-
-  # Too many to show here, so record only in Sheets-Summary
-  if (all(rowNames == lastRowNames))
-  {
-     sheets$rowNameMatch[i] <- TRUE
-  }
-}
-```
-
-Review of problem sheet:
-
-Sheet `2012-08-18` has a blank row 5 instead of a row of dashes under the column names.  OK to ignore.
-
-## Sheet Summary
-
-```{r}
-write_xlsx(sheets, paste0("HAVV-Sheets-Check-Summary-",firstWeek, "-to-", lastWeek, ".xlsx"))
-```
-
-# Combine all sheets
-
-Analysis of time series by state is quite difficult when Excel sheets are by week.
-
-Let's combine all sheets into single table to make analysis easier.
-
-## Helper function
-
-Function to read and prepare sheet to be combined with all others
-
-Fix problems with too many columns or rows in some sheets:
-
-* Use `range` when reading a sheet to avoid problems with the 6 sheets with >16,000 columns, and rbinding the results.
-
-* Use `head` to limit each weekly file to 57 - 5 = 52 rows. (5 header rows aleady removed).  This fixes issue with 2014-01-04 having  13 extra “blank” rows and an extra data row.
-
-```{r}
-read_havv_sheet <- function(filename, sheetname)
-{
-  havv <-
-    read_xlsx(filename,
-              sheet     = sheetname,
-              col_names = FALSE,
-              range     = cell_cols("A:J"),        # avoid problems with sheets with > 16,000 columns
-              .name_repair = "unique_quiet") |>
-    mutate( `Week End Date` = sheetname)     |>    # Date of the Excel tab
-    relocate( `Week End Date`)               |>
-    tail(-HEADER_ROWS)                       |>    # ignore multi-row column names (57 -> 52 rows)
-    head(52)                                 |>    # fix problem with extra rows in week `2014-01-04`
-    rename(
-            `State Name`              = `...1`,    # Standardize all the multi-row column names
-            `Total Transactions`      = `...2`,    #   using HAVV names introduced in June 2026
-            Unprocessed               = `...3`,
-            `No Match`                = `...4`,
-            Matched                   = `...5`,
-            `Single Alive Match`      = `...6`,
-            `Single Deceased Match`   = `...7`,
-            `Multiple Alive Match`    = `...8`,
-            `Multiple Deceased Match` = `...9`,
-            `Multiple Mixed Match`    = `...10`
-          )
-}
-
-```
-
-With all checks above, OK to use purrr's `map_dfr` to read all sheets into a single tibble.
-
-`map_dfr` creates data frame and rbinds all rows.
-
-```{r}
-havvAll <-
-  sheets$name |>
-  map_dfr(\(x) read_havv_sheet(filename, x))
-
-dim(havvAll)
-```
-
-# Cleanup
-
-## Standardize capitalization of states/territories
-
-```{r}
-havvAll <-
-  havvAll   |>
-  mutate(`State Name` = str_to_title(`State Name`))
-```
-
-Shorten `District of Columbia` to DC
-
-```{r}
-havvAll$`State Name`[ havvAll$`State Name` == "District Of Columbia" ] <- "DC"
-```
-
-Fix `Nebrasks` in `2016-08-27` filing
-
-```{r}
-havvAll |> filter(`State Name` == "Nebrasks") |> Show()
-```
-
-```{r}
-havvAll$`State Name`[havvAll$`State Name` == "Nebrasks"] <- "Nebraska"
-```
-
-```{r}
-table(havvAll$`State Name`)
-```
-
-Note Alabama appears to be missing one record compared to other states.  Note "Total" and "Totals" for US Totals.
-
-## Fix problem sheet name for week of `09092017`
-
-sheet `09092017` should he `2017-09-09` to be consistent with other sheets
-
-```{r}
-problemRows <- havvAll$`Week End Date` == "09092017"
-havvAll$`Week End Date`[problemRows] <- "2017-09-09"
-sum(problemRows)
-```
-
-"States" per weekly report all have 52 records
-
-```{r}
-all( table(havvAll$`Week End Date`)  == 52 )
-```
-
-## Convert character fields to numeric
-
-All HAVV numbers from Excel were read as characters. Let's fix that.
-
-R's syntax to identify an anonymous function here (as.numeric) is a bit obtuse.
-
-```{r}
-havvAll <-
-  havvAll |>
-  mutate(
-          across(3:last_col(), ~ as.numeric(.))
-        )
-```
-
-## Add new values
-
-* Analysis percentages:  `Percent No Match`, `Percent Match Deceased`
-
-Date values:   `Date`, `Year`
-
-These values may be helpful in filtering or creating plots.
-
-Extract year from `Week End Date` which is either a date YYYY-MM-DD or totals-YYYY
-
-```{r}
-havvAll <-
-  havvAll  |>
+havvHistory <- 
+  read_csv(filename, show_col_types = FALSE) |>
+  rename(`State Name` = `AAMVA State Name`)  |>    # No reason for AAMVA nonprofit name here
   mutate(
          `Percent No Match`       = round(100 * `No Match` / `Total Transactions`, 3),
 
          # ignore `Multiple Mixed Match` since it's ambiguous and rarely specified
          `Percent Match Deceased` = round(100 * (`Single Deceased Match` +
                                                  `Multiple Deceased Match`) / Matched, 3),
-
-         Date = ymd(`Week End Date`),    # will create warnings for failed conversions (ignore)
-         Year = case_when(
-                           str_sub(`Week End Date`, 1, 6) == "totals"  ~ str_sub(`Week End Date`, -4),   # last 4
-                           TRUE                                        ~ str_sub(`Week End Date`, 1, 4)  # first 4
-                         ),
-         Year = as.numeric(Year)
+         Year = str_sub(`Week End Date`, 1, 4) |>
+                as.numeric()
         )
+  
+glimpse(havvHistory)
 ```
 
-Ignore parse failure here, since it's from a total line.
-     
-## Fix `TOTALS`
+## Summary Stats
 
-Change "Total" and "Totals" to "USTotal" in `State Name` in some very early sheets
+Only two of the field have missing values (indicated by the `na.rm` parameters below)
 
 ```{r}
-fixTotal <- which(havvAll$`State Name` %in% c("Total", "Totals"))  # "standardized" above
+overallStats <- 
+  havvHistory          |>
+  summarize(
+             Records   = n(),
+             States    = n_distinct(`State Name`),
+             
+             FirstWeek = min(`Week End Date`),
+             LastWeek  = max(`Week End Date`),
+             Weeks     = n_distinct(`Week End Date`),
+            
+             
+             `Total Transactions`      = sum(`Total Transactions`),
+             Unprocessed               = sum(Unprocessed),
+             `No Match`                = sum(`No Match`),
+             Matched                   = sum(Matched,                 na.rm = TRUE),
+             `Single Alive Match`      = sum(`Single Alive Match`),
+             `Single Deceased Match`   = sum(`Single Deceased Match`, na.rm = TRUE),
+             `Multiple Alive Match`    = sum(`Multiple Alive Match`),
+             `Multiple Deceased Match` = sum(`Multiple Deceased Match`),
+             `Multiple Mixed Match`    = sum(`Multiple Mixed Match`)      
+           )         
+
+firstWeek <- as.character(overallStats$FirstWeek)
+lastWeek  <- as.character(overallStats$LastWeek)
+
+write_xlsx(overallStats, 
+           paste0("HAVV-History-Overall-Stats-", firstWeek, "-thru-", lastWeek, ".xlsx"))
+   
+overallStats |>
+  Show(bigMark = ",")
 ```
+
+# Write complete History file
+
+## Create Excel and CSV versions of HAVV history data
+
+Excel files are always smaller.
+
+These files are in the same order as the original HAVV data, i.e., `Week End Date` then states
 
 ```{r}
-havvAll$`State Name`[fixTotal] <- "_USTotal_"
+write_xlsx(havvHistory, paste0("HAVV-History-", firstWeek, "-thru-", lastWeek, ".xlsx"))
+write_csv (havvHistory, paste0("HAVV-History-", firstWeek, "-thru-", lastWeek, ".csv"))
 
-table(havvAll$`State Name`)
+nrow(havvHistory)
 ```
 
-# Create Excel and CSV versions of combined data
+## Create separate state HAVV history files
+
+Some states have HAVV history but are not included in current releases.
+
+In late June 2026 a second new version had ...
+
+* Only 51 states.  "US Totals" as a state was removed.
+
+* 12 yearly totals removed from from each state [i.e., removed `Week End Date` rows `totals-2011` through `totals-2022`)
 
 ```{r}
-write_xlsx(havvAll, paste0("HAVV-", firstWeek, "-thru-", lastWeek, ".xlsx"))
-write_csv (havvAll, paste0("HAVV-", firstWeek, "-thru-", lastWeek, ".csv"))
-
-nrow(havvAll)
+table(havvHistory$`State Name`)
 ```
 
-# State summary
+## Split data by state
+
+Create list of tibbles each with data from one state
+
+```{r}
+stateList <-
+  havvHistory                |>
+  group_split(`State Name`)
+
+length(stateList)
+```
+
+Tibble with list of states
+
+```{r}
+stateSummary <-
+  tibble(
+          State    = lapply(stateList, function(x) x$`State Name`[1]) |> unlist()
+        )
+
+dim(stateSummary)
+```
+
+## Write separate state HAVV history files
 
 ```{r}
 STATE_FOLDER <- "State"
@@ -571,31 +279,21 @@ if (!dir.exists(STATE_FOLDER))
 }
 ```
 
-## Sort by state, Year, Date.
-
-Yearly state totals are last entry for year.  
-
-State totals are not present for partial year 2023:  no "totals-2023" row.
-
-`_USTotal_` treated like a state for national totals
+## Sort all HAVV data by state, Week
 
 ```{r}
-havvAll <-
-  havvAll  |>
-  arrange(`State Name`, Year, Date)
+havvHistory <-
+  havvHistory  |>
+  arrange(`State Name`, `Week End Date`)
 
-dim(havvAll)
-```
-
-```{r}
-write_xlsx(havvAll, paste0("HAVV-by-State-", firstWeek, "-thru-", lastWeek, ".xlsx"))
+dim(havvHistory)
 ```
 
 ## Split by state
 
 ```{r}
 stateList <-
-  havvAll                          |>
+  havvHistory            |>
   group_split(`State Name`)
 
 length(stateList)
@@ -610,15 +308,15 @@ stateSummary <-
 dim(stateSummary)
 ```
 
-Write separate state files
+## Write separate state files
 
 ```{r}
 for (state in 1:length(stateList))
 {
   stateName <- stateSummary$State[state]
-  havv <- stateList[[state]]
+  havvState <- stateList[[state]]
 
-  write_xlsx(havv,
+  write_xlsx(havvState,
              paste0(STATE_FOLDER,
                     "/", stateName,
                     "-HAVV-", firstWeek, "-thru-", lastWeek,
@@ -628,26 +326,18 @@ for (state in 1:length(stateList))
 
 ## Weekly Stats by State (all years)
 
-A number of states have little usable data. Not all states shown here will be in the new ongoing HAVV data releases.
-
-```{r}
-weekly <-
-  havvAll  |>
-  filter(!is.na(Date))   # ignore total rows
-
-dim(weekly)
-```
-
 ```{r}
 weeklyByState <-
-  weekly                    |>
-  group_by(`State Name`) |>
+  havvHistory             |>
+  group_by(`State Name`)  |>
   summarize(
-             Records = n(),
+             # Metadata
+             Records             = n(),
+             FirstWeek           = min(`Week End Date`, na.rm = TRUE),
+             LastWeek            = max(`Week End Date`, na.rm = TRUE),
+             Weeks               = n_distinct(`Week End Date`),    
              
-             firstDate           = min(Date, na.rm = TRUE),
-             lastDate            = max(Date, na.rm = TRUE),
-
+             # Weekly stats
              minTransactions     = min(`Total Transactions`, na.rm = TRUE),
              meanTransactions    = round(mean(`Total Transactions`, na.rm = TRUE)),
              medianTransactions  = round(median(`Total Transactions`, na.rm = TRUE)),
@@ -662,8 +352,30 @@ weeklyByState <-
              meanMatchDeceased   = round(mean(`Percent Match Deceased`, na.rm = TRUE)),
              medianMatchDeceased = round(median(`Percent Match Deceased`, na.rm = TRUE)),
              maxMatchDeceased    = max(`Percent Match Deceased`, na.rm = TRUE),
-           )                |>
-  inner_join(stateSummary, by = c(`State Name` = "State"))
+             
+             # State stats -- redefines values, so run last
+             `Total Transactions`      = sum(`Total Transactions`),  
+             Unprocessed               = sum(Unprocessed),
+             `No Match`                = sum(`No Match`),
+             Matched                   = sum(Matched,                 na.rm = TRUE),
+             `Single Alive Match`      = sum(`Single Alive Match`),
+             `Single Deceased Match`   = sum(`Single Deceased Match`, na.rm = TRUE),
+             `Multiple Alive Match`    = sum(`Multiple Alive Match`),
+             `Multiple Deceased Match` = sum(`Multiple Deceased Match`),
+             `Multiple Mixed Match`    = sum(`Multiple Mixed Match`)
+           )                     |>
+  inner_join(stateSummary, by = c(`State Name` = "State"))  |>
+  relocate(
+            `Total Transactions`,
+            Unprocessed,
+            `No Match`,
+            Matched,
+            `Single Alive Match`,
+            `Single Deceased Match`,
+            `Multiple Alive Match`,
+            `Multiple Deceased Match`,
+            `Multiple Mixed Match`,
+            .after = Weeks)
 ```
 
 Warnings OK since some states have little or no data
@@ -673,10 +385,8 @@ options(scipen = 999)
 weeklyByState |> Show()
 ```
 
-## Save State Summary
-
 ```{r}
-write_xlsx(weeklyByState, paste0("HAVV-State-Summary-", firstWeek, "-thru-", lastWeek, ".xlsx"))
+write_xlsx(weeklyByState, paste0("HAVV-History-State-Stats-", firstWeek, "-thru-", lastWeek, ".xlsx"))
 ```
 
 # Epilog {.tabset .tabset-fade .tabset-pills}

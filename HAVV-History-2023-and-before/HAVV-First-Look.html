@@ -11,7 +11,7 @@
 
 <meta name="author" content="Earl F Glynn watchdoglab.substack.com" />
 
-<meta name="date" content="2026-06-07" />
+<meta name="date" content="2026-07-03" />
 
 <title>Help America Vote Verification (HAVV) Data – History File First Look</title>
 
@@ -1815,7 +1815,7 @@ border-radius: 0px;
 – History File First Look</h1>
 <h4 class="author">Earl F
 Glynn<br><small>watchdoglab.substack.com</small></h4>
-<h4 class="date"><small>2026-06-07</small></h4>
+<h4 class="date"><small>2026-07-03</small></h4>
 
 </div>
 
@@ -1870,7 +1870,9 @@ library(writexl)     # write_xlsx</code></pre>
 <div id="background" class="section level1" number="2">
 <h1><span class="header-section-number">2</span> Background</h1>
 <p>SSA reorganized the HAVV online site to be part of a “SSA Open DatA
-Portal” in June 2026.</p>
+Portal” in mid-June 2026.</p>
+<p>Some additional changes were made to the historical file by late June
+2026.</p>
 <p>This script is now only needed for the historical data, Janauary 2011
 - April 2023.</p>
 <p><a href="https://www.ssa.gov/data/HAVV.html">Help America Vote
@@ -1937,20 +1939,25 @@ digits of the SSN, and at least one of the number holders is alive and
 at least one of the number holders is deceased.</p></li>
 </ol>
 </div>
-<div id="havv-historical-file" class="section level2" number="2.4">
-<h2><span class="header-section-number">2.4</span> HAVV Historical
-File</h2>
+</div>
+<div id="havv-historical-file" class="section level1" number="3">
+<h1><span class="header-section-number">3</span> HAVV Historical
+File</h1>
 <p>This script only deals with the “new” history file with data from
-Jan. 2011 through Apr. 2023: `havv-weekly-usage.xlsx”</p>
-<p>Prior to about April 2025 the SSA updated this Excel file with new
-weekly data, but then silently stopped updating it, which rendered this
-script useless.</p>
+Jan. 2011 through Apr. 2023: `havv-weekly-usage.csv”</p>
+<p>[Changed from .xlsx format to .csv format in late June 2026.]</p>
 <p>HAVV data in much of 2025 and early 2026 was difficult to access
 since HTML files had to be scraped to get the data.</p>
-<pre class="r"><code>basename &lt;- &quot;havv-weekly-usage&quot;
-filename &lt;- paste0(basename, &quot;.xlsx&quot;)
-
-file.info(filename) |&gt; Show(bigMark = &quot;,&quot;)</code></pre>
+<pre class="r"><code>baseURL &lt;- &quot;https://www.ssa.gov/data/&quot;    
+filename &lt;- &quot;havv-weekly-usage.csv&quot;</code></pre>
+<pre class="r"><code>weeklyUsage &lt;- &quot;havv-weekly-usage.csv&quot;
+download.file(paste0(baseURL, filename),
+              weeklyUsage,
+              &quot;wget&quot;,
+              mode=&quot;wb&quot;, quiet=TRUE)      </code></pre>
+<pre class="r"><code>file.info(filename)                                     |&gt; 
+  select(-isdir, -mode, -atime, -exe, -uname, -udomain) |&gt;
+  Show(bigMark = &quot;,&quot;)</code></pre>
 <div style="border: 1px solid #ddd; padding: 5px; ">
 <table class="table table-striped table-bordered table-condensed" style="width: auto !important; ">
 <caption>
@@ -1963,999 +1970,351 @@ file.info(filename) |&gt; Show(bigMark = &quot;,&quot;)</code></pre>
 size
 </th>
 <th style="text-align:left;">
-isdir
-</th>
-<th style="text-align:right;">
-mode
-</th>
-<th style="text-align:left;">
 mtime
 </th>
 <th style="text-align:left;">
 ctime
-</th>
-<th style="text-align:left;">
-atime
-</th>
-<th style="text-align:left;">
-exe
-</th>
-<th style="text-align:left;">
-uname
-</th>
-<th style="text-align:left;">
-udomain
 </th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left;">
-havv-weekly-usage.xlsx
+havv-weekly-usage.csv
 </td>
 <td style="text-align:right;">
-2,355,062
+1,485,834
 </td>
 <td style="text-align:left;">
-FALSE
-</td>
-<td style="text-align:right;">
-666
+2026-06-26 11:19:39
 </td>
 <td style="text-align:left;">
-2026-06-04 17:06:56
-</td>
-<td style="text-align:left;">
-2026-06-04 17:06:53
-</td>
-<td style="text-align:left;">
-2026-06-07 00:03:04
-</td>
-<td style="text-align:left;">
-no
-</td>
-<td style="text-align:left;">
-efg
-</td>
-<td style="text-align:left;">
-RESEARCH
+2026-07-03 23:15:16
 </td>
 </tr>
 </tbody>
 </table>
 </div>
 <pre class="r"><code>md5sum(filename)  # Record `md5sum` so future changes can be detected</code></pre>
-<pre><code>            havv-weekly-usage.xlsx 
-&quot;1dc66732c3930522c45535c56e5e4e54&quot; </code></pre>
+<pre><code>             havv-weekly-usage.csv 
+&quot;66f7f8192b7479d7dee9769a09ce15a2&quot; </code></pre>
 </div>
-<div id="sheets-in-excel-file" class="section level2" number="2.5">
-<h2><span class="header-section-number">2.5</span> Sheets in Excel
-file</h2>
-<p>Read list of sheet names in Excel file.</p>
-<p>Create tibble to record info about each sheet.</p>
-<pre class="r"><code>sheets &lt;-
-  tibble(
-           name = excel_sheets(filename),
-           rows = 0,
-           cols = 0,
-           columnNameMatch = FALSE,
-           rowNameMatch    = FALSE
-        )
-
-dim(sheets)</code></pre>
-<pre><code>[1] 655   5</code></pre>
-<p>First and last weeks in history file</p>
-<pre class="r"><code>firstWeek &lt;- sheets$name[nrow(sheets)]
-lastWeek &lt;- sheets$name[1]
-
-c(firstWeek, lastWeek)</code></pre>
-<pre><code>[1] &quot;2011-01-08&quot; &quot;2023-04-29&quot;</code></pre>
-</div>
-<div id="sheet-checks" class="section level2" number="2.6">
-<h2><span class="header-section-number">2.6</span> <code>sheet</code>
-checks</h2>
-<p>Are any weeks missing?</p>
-<pre class="r"><code>weeks &lt;-
-  sheets                             |&gt;
-  filter(str_sub(name, 1, 1) != &quot;t&quot;) |&gt;  # ignore &quot;total&quot; sheets
-  pull(name)                         |&gt;
-  ymd()</code></pre>
-<p>No missing weeks, except one problem to explore.</p>
-<pre class="r"><code>which(is.na(diff(weeks) == days(-7)))</code></pre>
-<pre><code>[1] 294 295</code></pre>
-<pre class="r"><code>weeks[294:296]</code></pre>
-<pre><code>[1] &quot;2017-09-16&quot; NA           &quot;2017-09-02&quot;</code></pre>
-<p>Some problem with week 2017-09-09 with NA here.</p>
-<p>Do all sheets start with a year number or word “total”.</p>
-<p>No. One oddball name.</p>
-<pre class="r"><code>table(str_sub(sheets$name, 1, 4))</code></pre>
-<pre><code>
-0909 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 2023 tota 
-   1   52   52   52   52   52   53   51   52   52   52   52   53   17   12 </code></pre>
-<p>Problem: Sheet “09092017” should be named “2017-09-09”, which
-explains only 51 weeks in 2017.</p>
-<p>Based on breaking a year into weeks, most years have 52 weeks, but
-sometimes there are 53.</p>
-<p>Why did’nt SSA break the “History” by a set of years, instead of
-mid-2023?</p>
-<pre class="r"><code>sheets$name</code></pre>
-<pre><code>  [1] &quot;2023-04-29&quot;  &quot;2023-04-22&quot;  &quot;2023-04-15&quot;  &quot;2023-04-08&quot;  &quot;2023-04-01&quot; 
-  [6] &quot;2023-03-25&quot;  &quot;2023-03-18&quot;  &quot;2023-03-11&quot;  &quot;2023-03-04&quot;  &quot;2023-02-25&quot; 
- [11] &quot;2023-02-18&quot;  &quot;2023-02-11&quot;  &quot;2023-02-04&quot;  &quot;2023-01-28&quot;  &quot;2023-01-21&quot; 
- [16] &quot;2023-01-14&quot;  &quot;2023-01-07&quot;  &quot;totals-2022&quot; &quot;2022-12-31&quot;  &quot;2022-12-24&quot; 
- [21] &quot;2022-12-17&quot;  &quot;2022-12-10&quot;  &quot;2022-12-03&quot;  &quot;2022-11-26&quot;  &quot;2022-11-19&quot; 
- [26] &quot;2022-11-12&quot;  &quot;2022-11-05&quot;  &quot;2022-10-29&quot;  &quot;2022-10-22&quot;  &quot;2022-10-15&quot; 
- [31] &quot;2022-10-08&quot;  &quot;2022-10-01&quot;  &quot;2022-09-24&quot;  &quot;2022-09-17&quot;  &quot;2022-09-10&quot; 
- [36] &quot;2022-09-03&quot;  &quot;2022-08-27&quot;  &quot;2022-08-20&quot;  &quot;2022-08-13&quot;  &quot;2022-08-06&quot; 
- [41] &quot;2022-07-30&quot;  &quot;2022-07-23&quot;  &quot;2022-07-16&quot;  &quot;2022-07-09&quot;  &quot;2022-07-02&quot; 
- [46] &quot;2022-06-25&quot;  &quot;2022-06-18&quot;  &quot;2022-06-11&quot;  &quot;2022-06-04&quot;  &quot;2022-05-28&quot; 
- [51] &quot;2022-05-21&quot;  &quot;2022-05-14&quot;  &quot;2022-05-07&quot;  &quot;2022-04-30&quot;  &quot;2022-04-23&quot; 
- [56] &quot;2022-04-16&quot;  &quot;2022-04-09&quot;  &quot;2022-04-02&quot;  &quot;2022-03-26&quot;  &quot;2022-03-19&quot; 
- [61] &quot;2022-03-12&quot;  &quot;2022-03-05&quot;  &quot;2022-02-26&quot;  &quot;2022-02-19&quot;  &quot;2022-02-12&quot; 
- [66] &quot;2022-02-05&quot;  &quot;2022-01-29&quot;  &quot;2022-01-22&quot;  &quot;2022-01-15&quot;  &quot;2022-01-08&quot; 
- [71] &quot;2022-01-01&quot;  &quot;totals-2021&quot; &quot;2021-12-25&quot;  &quot;2021-12-18&quot;  &quot;2021-12-11&quot; 
- [76] &quot;2021-12-04&quot;  &quot;2021-11-27&quot;  &quot;2021-11-20&quot;  &quot;2021-11-13&quot;  &quot;2021-11-06&quot; 
- [81] &quot;2021-10-30&quot;  &quot;2021-10-23&quot;  &quot;2021-10-16&quot;  &quot;2021-10-09&quot;  &quot;2021-10-02&quot; 
- [86] &quot;2021-09-25&quot;  &quot;2021-09-18&quot;  &quot;2021-09-11&quot;  &quot;2021-09-04&quot;  &quot;2021-08-28&quot; 
- [91] &quot;2021-08-21&quot;  &quot;2021-08-14&quot;  &quot;2021-08-07&quot;  &quot;2021-07-31&quot;  &quot;2021-07-24&quot; 
- [96] &quot;2021-07-17&quot;  &quot;2021-07-10&quot;  &quot;2021-07-03&quot;  &quot;2021-06-26&quot;  &quot;2021-06-19&quot; 
-[101] &quot;2021-06-12&quot;  &quot;2021-06-05&quot;  &quot;2021-05-29&quot;  &quot;2021-05-22&quot;  &quot;2021-05-15&quot; 
-[106] &quot;2021-05-08&quot;  &quot;2021-05-01&quot;  &quot;2021-04-24&quot;  &quot;2021-04-17&quot;  &quot;2021-04-10&quot; 
-[111] &quot;2021-04-03&quot;  &quot;2021-03-27&quot;  &quot;2021-03-20&quot;  &quot;2021-03-13&quot;  &quot;2021-03-06&quot; 
-[116] &quot;2021-02-27&quot;  &quot;2021-02-20&quot;  &quot;2021-02-13&quot;  &quot;2021-02-06&quot;  &quot;2021-01-30&quot; 
-[121] &quot;2021-01-23&quot;  &quot;2021-01-16&quot;  &quot;2021-01-09&quot;  &quot;2021-01-02&quot;  &quot;totals-2020&quot;
-[126] &quot;2020-12-26&quot;  &quot;2020-12-19&quot;  &quot;2020-12-12&quot;  &quot;2020-12-05&quot;  &quot;2020-11-28&quot; 
-[131] &quot;2020-11-21&quot;  &quot;2020-11-14&quot;  &quot;2020-11-07&quot;  &quot;2020-10-31&quot;  &quot;2020-10-24&quot; 
-[136] &quot;2020-10-17&quot;  &quot;2020-10-10&quot;  &quot;2020-10-03&quot;  &quot;2020-09-26&quot;  &quot;2020-09-19&quot; 
-[141] &quot;2020-09-12&quot;  &quot;2020-09-05&quot;  &quot;2020-08-29&quot;  &quot;2020-08-22&quot;  &quot;2020-08-15&quot; 
-[146] &quot;2020-08-08&quot;  &quot;2020-08-01&quot;  &quot;2020-07-25&quot;  &quot;2020-07-18&quot;  &quot;2020-07-11&quot; 
-[151] &quot;2020-07-04&quot;  &quot;2020-06-27&quot;  &quot;2020-06-20&quot;  &quot;2020-06-13&quot;  &quot;2020-06-06&quot; 
-[156] &quot;2020-05-30&quot;  &quot;2020-05-23&quot;  &quot;2020-05-16&quot;  &quot;2020-05-09&quot;  &quot;2020-05-02&quot; 
-[161] &quot;2020-04-25&quot;  &quot;2020-04-18&quot;  &quot;2020-04-11&quot;  &quot;2020-04-04&quot;  &quot;2020-03-28&quot; 
-[166] &quot;2020-03-21&quot;  &quot;2020-03-14&quot;  &quot;2020-03-07&quot;  &quot;2020-02-29&quot;  &quot;2020-02-22&quot; 
-[171] &quot;2020-02-15&quot;  &quot;2020-02-08&quot;  &quot;2020-02-01&quot;  &quot;2020-01-25&quot;  &quot;2020-01-18&quot; 
-[176] &quot;2020-01-11&quot;  &quot;2020-01-04&quot;  &quot;totals-2019&quot; &quot;2019-12-28&quot;  &quot;2019-12-21&quot; 
-[181] &quot;2019-12-14&quot;  &quot;2019-12-07&quot;  &quot;2019-11-30&quot;  &quot;2019-11-23&quot;  &quot;2019-11-16&quot; 
-[186] &quot;2019-11-09&quot;  &quot;2019-11-02&quot;  &quot;2019-10-26&quot;  &quot;2019-10-19&quot;  &quot;2019-10-12&quot; 
-[191] &quot;2019-10-05&quot;  &quot;2019-09-28&quot;  &quot;2019-09-21&quot;  &quot;2019-09-14&quot;  &quot;2019-09-07&quot; 
-[196] &quot;2019-08-31&quot;  &quot;2019-08-24&quot;  &quot;2019-08-17&quot;  &quot;2019-08-10&quot;  &quot;2019-08-03&quot; 
-[201] &quot;2019-07-27&quot;  &quot;2019-07-20&quot;  &quot;2019-07-13&quot;  &quot;2019-07-06&quot;  &quot;2019-06-29&quot; 
-[206] &quot;2019-06-22&quot;  &quot;2019-06-15&quot;  &quot;2019-06-08&quot;  &quot;2019-06-01&quot;  &quot;2019-05-25&quot; 
-[211] &quot;2019-05-18&quot;  &quot;2019-05-11&quot;  &quot;2019-05-04&quot;  &quot;2019-04-27&quot;  &quot;2019-04-20&quot; 
-[216] &quot;2019-04-13&quot;  &quot;2019-04-06&quot;  &quot;2019-03-30&quot;  &quot;2019-03-23&quot;  &quot;2019-03-16&quot; 
-[221] &quot;2019-03-09&quot;  &quot;2019-03-02&quot;  &quot;2019-02-23&quot;  &quot;2019-02-16&quot;  &quot;2019-02-09&quot; 
-[226] &quot;2019-02-02&quot;  &quot;2019-01-26&quot;  &quot;2019-01-19&quot;  &quot;2019-01-12&quot;  &quot;2019-01-05&quot; 
-[231] &quot;totals-2018&quot; &quot;2018-12-29&quot;  &quot;2018-12-22&quot;  &quot;2018-12-15&quot;  &quot;2018-12-08&quot; 
-[236] &quot;2018-12-01&quot;  &quot;2018-11-24&quot;  &quot;2018-11-17&quot;  &quot;2018-11-10&quot;  &quot;2018-11-03&quot; 
-[241] &quot;2018-10-27&quot;  &quot;2018-10-20&quot;  &quot;2018-10-13&quot;  &quot;2018-10-06&quot;  &quot;2018-09-29&quot; 
-[246] &quot;2018-09-22&quot;  &quot;2018-09-15&quot;  &quot;2018-09-08&quot;  &quot;2018-09-01&quot;  &quot;2018-08-25&quot; 
-[251] &quot;2018-08-18&quot;  &quot;2018-08-11&quot;  &quot;2018-08-04&quot;  &quot;2018-07-28&quot;  &quot;2018-07-21&quot; 
-[256] &quot;2018-07-14&quot;  &quot;2018-07-07&quot;  &quot;2018-06-30&quot;  &quot;2018-06-23&quot;  &quot;2018-06-16&quot; 
-[261] &quot;2018-06-09&quot;  &quot;2018-06-02&quot;  &quot;2018-05-26&quot;  &quot;2018-05-19&quot;  &quot;2018-05-12&quot; 
-[266] &quot;2018-05-05&quot;  &quot;2018-04-28&quot;  &quot;2018-04-21&quot;  &quot;2018-04-14&quot;  &quot;2018-04-07&quot; 
-[271] &quot;2018-03-31&quot;  &quot;2018-03-24&quot;  &quot;2018-03-17&quot;  &quot;2018-03-10&quot;  &quot;2018-03-03&quot; 
-[276] &quot;2018-02-24&quot;  &quot;2018-02-17&quot;  &quot;2018-02-10&quot;  &quot;2018-02-03&quot;  &quot;2018-01-27&quot; 
-[281] &quot;2018-01-20&quot;  &quot;2018-01-13&quot;  &quot;2018-01-06&quot;  &quot;totals-2017&quot; &quot;2017-12-30&quot; 
-[286] &quot;2017-12-23&quot;  &quot;2017-12-16&quot;  &quot;2017-12-09&quot;  &quot;2017-12-02&quot;  &quot;2017-11-25&quot; 
-[291] &quot;2017-11-18&quot;  &quot;2017-11-11&quot;  &quot;2017-11-04&quot;  &quot;2017-10-28&quot;  &quot;2017-10-21&quot; 
-[296] &quot;2017-10-14&quot;  &quot;2017-10-07&quot;  &quot;2017-09-30&quot;  &quot;2017-09-23&quot;  &quot;2017-09-16&quot; 
-[301] &quot;09092017&quot;    &quot;2017-09-02&quot;  &quot;2017-08-26&quot;  &quot;2017-08-19&quot;  &quot;2017-08-12&quot; 
-[306] &quot;2017-08-05&quot;  &quot;2017-07-29&quot;  &quot;2017-07-22&quot;  &quot;2017-07-15&quot;  &quot;2017-07-08&quot; 
-[311] &quot;2017-07-01&quot;  &quot;2017-06-24&quot;  &quot;2017-06-17&quot;  &quot;2017-06-10&quot;  &quot;2017-06-03&quot; 
-[316] &quot;2017-05-27&quot;  &quot;2017-05-20&quot;  &quot;2017-05-13&quot;  &quot;2017-05-06&quot;  &quot;2017-04-29&quot; 
-[321] &quot;2017-04-22&quot;  &quot;2017-04-15&quot;  &quot;2017-04-08&quot;  &quot;2017-04-01&quot;  &quot;2017-03-25&quot; 
-[326] &quot;2017-03-18&quot;  &quot;2017-03-11&quot;  &quot;2017-03-04&quot;  &quot;2017-02-25&quot;  &quot;2017-02-18&quot; 
-[331] &quot;2017-02-11&quot;  &quot;2017-02-04&quot;  &quot;2017-01-28&quot;  &quot;2017-01-21&quot;  &quot;2017-01-14&quot; 
-[336] &quot;2017-01-07&quot;  &quot;totals-2016&quot; &quot;2016-12-31&quot;  &quot;2016-12-24&quot;  &quot;2016-12-17&quot; 
-[341] &quot;2016-12-10&quot;  &quot;2016-12-03&quot;  &quot;2016-11-26&quot;  &quot;2016-11-19&quot;  &quot;2016-11-12&quot; 
-[346] &quot;2016-11-05&quot;  &quot;2016-10-29&quot;  &quot;2016-10-22&quot;  &quot;2016-10-15&quot;  &quot;2016-10-08&quot; 
-[351] &quot;2016-10-01&quot;  &quot;2016-09-24&quot;  &quot;2016-09-17&quot;  &quot;2016-09-10&quot;  &quot;2016-09-03&quot; 
-[356] &quot;2016-08-27&quot;  &quot;2016-08-20&quot;  &quot;2016-08-13&quot;  &quot;2016-08-06&quot;  &quot;2016-07-30&quot; 
-[361] &quot;2016-07-23&quot;  &quot;2016-07-16&quot;  &quot;2016-07-09&quot;  &quot;2016-07-02&quot;  &quot;2016-06-25&quot; 
-[366] &quot;2016-06-18&quot;  &quot;2016-06-11&quot;  &quot;2016-06-04&quot;  &quot;2016-05-28&quot;  &quot;2016-05-21&quot; 
-[371] &quot;2016-05-14&quot;  &quot;2016-05-07&quot;  &quot;2016-04-30&quot;  &quot;2016-04-23&quot;  &quot;2016-04-16&quot; 
-[376] &quot;2016-04-09&quot;  &quot;2016-04-02&quot;  &quot;2016-03-26&quot;  &quot;2016-03-19&quot;  &quot;2016-03-12&quot; 
-[381] &quot;2016-03-05&quot;  &quot;2016-02-27&quot;  &quot;2016-02-20&quot;  &quot;2016-02-13&quot;  &quot;2016-02-06&quot; 
-[386] &quot;2016-01-30&quot;  &quot;2016-01-23&quot;  &quot;2016-01-16&quot;  &quot;2016-01-09&quot;  &quot;2016-01-02&quot; 
-[391] &quot;totals-2015&quot; &quot;2015-12-26&quot;  &quot;2015-12-19&quot;  &quot;2015-12-12&quot;  &quot;2015-12-05&quot; 
-[396] &quot;2015-11-28&quot;  &quot;2015-11-21&quot;  &quot;2015-11-14&quot;  &quot;2015-11-07&quot;  &quot;2015-10-31&quot; 
-[401] &quot;2015-10-24&quot;  &quot;2015-10-17&quot;  &quot;2015-10-10&quot;  &quot;2015-10-03&quot;  &quot;2015-09-26&quot; 
-[406] &quot;2015-09-19&quot;  &quot;2015-09-12&quot;  &quot;2015-09-05&quot;  &quot;2015-08-29&quot;  &quot;2015-08-22&quot; 
-[411] &quot;2015-08-15&quot;  &quot;2015-08-08&quot;  &quot;2015-08-01&quot;  &quot;2015-07-25&quot;  &quot;2015-07-18&quot; 
-[416] &quot;2015-07-11&quot;  &quot;2015-07-04&quot;  &quot;2015-06-27&quot;  &quot;2015-06-20&quot;  &quot;2015-06-13&quot; 
-[421] &quot;2015-06-06&quot;  &quot;2015-05-30&quot;  &quot;2015-05-23&quot;  &quot;2015-05-16&quot;  &quot;2015-05-09&quot; 
-[426] &quot;2015-05-02&quot;  &quot;2015-04-25&quot;  &quot;2015-04-18&quot;  &quot;2015-04-11&quot;  &quot;2015-04-04&quot; 
-[431] &quot;2015-03-28&quot;  &quot;2015-03-21&quot;  &quot;2015-03-14&quot;  &quot;2015-03-07&quot;  &quot;2015-02-28&quot; 
-[436] &quot;2015-02-21&quot;  &quot;2015-02-14&quot;  &quot;2015-02-07&quot;  &quot;2015-01-31&quot;  &quot;2015-01-24&quot; 
-[441] &quot;2015-01-17&quot;  &quot;2015-01-10&quot;  &quot;2015-01-03&quot;  &quot;totals-2014&quot; &quot;2014-12-27&quot; 
-[446] &quot;2014-12-20&quot;  &quot;2014-12-13&quot;  &quot;2014-12-06&quot;  &quot;2014-11-29&quot;  &quot;2014-11-22&quot; 
-[451] &quot;2014-11-15&quot;  &quot;2014-11-08&quot;  &quot;2014-11-01&quot;  &quot;2014-10-25&quot;  &quot;2014-10-18&quot; 
-[456] &quot;2014-10-11&quot;  &quot;2014-10-04&quot;  &quot;2014-09-27&quot;  &quot;2014-09-20&quot;  &quot;2014-09-13&quot; 
-[461] &quot;2014-09-06&quot;  &quot;2014-08-30&quot;  &quot;2014-08-23&quot;  &quot;2014-08-16&quot;  &quot;2014-08-09&quot; 
-[466] &quot;2014-08-02&quot;  &quot;2014-07-26&quot;  &quot;2014-07-19&quot;  &quot;2014-07-12&quot;  &quot;2014-07-05&quot; 
-[471] &quot;2014-06-28&quot;  &quot;2014-06-21&quot;  &quot;2014-06-14&quot;  &quot;2014-06-07&quot;  &quot;2014-05-31&quot; 
-[476] &quot;2014-05-24&quot;  &quot;2014-05-17&quot;  &quot;2014-05-10&quot;  &quot;2014-05-03&quot;  &quot;2014-04-26&quot; 
-[481] &quot;2014-04-19&quot;  &quot;2014-04-12&quot;  &quot;2014-04-05&quot;  &quot;2014-03-29&quot;  &quot;2014-03-22&quot; 
-[486] &quot;2014-03-15&quot;  &quot;2014-03-08&quot;  &quot;2014-03-01&quot;  &quot;2014-02-22&quot;  &quot;2014-02-15&quot; 
-[491] &quot;2014-02-08&quot;  &quot;2014-02-01&quot;  &quot;2014-01-25&quot;  &quot;2014-01-18&quot;  &quot;2014-01-11&quot; 
-[496] &quot;2014-01-04&quot;  &quot;totals-2013&quot; &quot;2013-12-28&quot;  &quot;2013-12-21&quot;  &quot;2013-12-14&quot; 
-[501] &quot;2013-12-07&quot;  &quot;2013-11-30&quot;  &quot;2013-11-23&quot;  &quot;2013-11-16&quot;  &quot;2013-11-09&quot; 
-[506] &quot;2013-11-02&quot;  &quot;2013-10-26&quot;  &quot;2013-10-19&quot;  &quot;2013-10-12&quot;  &quot;2013-10-05&quot; 
-[511] &quot;2013-09-28&quot;  &quot;2013-09-21&quot;  &quot;2013-09-14&quot;  &quot;2013-09-07&quot;  &quot;2013-08-31&quot; 
-[516] &quot;2013-08-24&quot;  &quot;2013-08-17&quot;  &quot;2013-08-10&quot;  &quot;2013-08-03&quot;  &quot;2013-07-27&quot; 
-[521] &quot;2013-07-20&quot;  &quot;2013-07-13&quot;  &quot;2013-07-06&quot;  &quot;2013-06-29&quot;  &quot;2013-06-22&quot; 
-[526] &quot;2013-06-15&quot;  &quot;2013-06-08&quot;  &quot;2013-06-01&quot;  &quot;2013-05-25&quot;  &quot;2013-05-18&quot; 
-[531] &quot;2013-05-11&quot;  &quot;2013-05-04&quot;  &quot;2013-04-27&quot;  &quot;2013-04-20&quot;  &quot;2013-04-13&quot; 
-[536] &quot;2013-04-06&quot;  &quot;2013-03-30&quot;  &quot;2013-03-23&quot;  &quot;2013-03-16&quot;  &quot;2013-03-09&quot; 
-[541] &quot;2013-03-02&quot;  &quot;2013-02-23&quot;  &quot;2013-02-16&quot;  &quot;2013-02-09&quot;  &quot;2013-02-02&quot; 
-[546] &quot;2013-01-26&quot;  &quot;2013-01-19&quot;  &quot;2013-01-12&quot;  &quot;2013-01-05&quot;  &quot;totals-2012&quot;
-[551] &quot;2012-12-29&quot;  &quot;2012-12-22&quot;  &quot;2012-12-15&quot;  &quot;2012-12-08&quot;  &quot;2012-12-01&quot; 
-[556] &quot;2012-11-24&quot;  &quot;2012-11-17&quot;  &quot;2012-11-10&quot;  &quot;2012-11-03&quot;  &quot;2012-10-27&quot; 
-[561] &quot;2012-10-20&quot;  &quot;2012-10-13&quot;  &quot;2012-10-06&quot;  &quot;2012-09-29&quot;  &quot;2012-09-22&quot; 
-[566] &quot;2012-09-15&quot;  &quot;2012-09-08&quot;  &quot;2012-09-01&quot;  &quot;2012-08-25&quot;  &quot;2012-08-18&quot; 
-[571] &quot;2012-08-11&quot;  &quot;2012-08-04&quot;  &quot;2012-07-28&quot;  &quot;2012-07-21&quot;  &quot;2012-07-14&quot; 
-[576] &quot;2012-07-07&quot;  &quot;2012-06-30&quot;  &quot;2012-06-23&quot;  &quot;2012-06-16&quot;  &quot;2012-06-09&quot; 
-[581] &quot;2012-06-02&quot;  &quot;2012-05-26&quot;  &quot;2012-05-19&quot;  &quot;2012-05-12&quot;  &quot;2012-05-05&quot; 
-[586] &quot;2012-04-28&quot;  &quot;2012-04-21&quot;  &quot;2012-04-14&quot;  &quot;2012-04-07&quot;  &quot;2012-03-31&quot; 
-[591] &quot;2012-03-24&quot;  &quot;2012-03-17&quot;  &quot;2012-03-10&quot;  &quot;2012-03-03&quot;  &quot;2012-02-25&quot; 
-[596] &quot;2012-02-18&quot;  &quot;2012-02-11&quot;  &quot;2012-02-04&quot;  &quot;2012-01-28&quot;  &quot;2012-01-21&quot; 
-[601] &quot;2012-01-14&quot;  &quot;2012-01-07&quot;  &quot;totals-2011&quot; &quot;2011-12-31&quot;  &quot;2011-12-24&quot; 
-[606] &quot;2011-12-17&quot;  &quot;2011-12-10&quot;  &quot;2011-12-03&quot;  &quot;2011-11-26&quot;  &quot;2011-11-19&quot; 
-[611] &quot;2011-11-12&quot;  &quot;2011-11-05&quot;  &quot;2011-10-29&quot;  &quot;2011-10-22&quot;  &quot;2011-10-15&quot; 
-[616] &quot;2011-10-08&quot;  &quot;2011-10-01&quot;  &quot;2011-09-24&quot;  &quot;2011-09-17&quot;  &quot;2011-09-10&quot; 
-[621] &quot;2011-09-03&quot;  &quot;2011-08-27&quot;  &quot;2011-08-20&quot;  &quot;2011-08-13&quot;  &quot;2011-08-06&quot; 
-[626] &quot;2011-07-30&quot;  &quot;2011-07-23&quot;  &quot;2011-07-16&quot;  &quot;2011-07-09&quot;  &quot;2011-07-02&quot; 
-[631] &quot;2011-06-25&quot;  &quot;2011-06-18&quot;  &quot;2011-06-11&quot;  &quot;2011-06-04&quot;  &quot;2011-05-28&quot; 
-[636] &quot;2011-05-21&quot;  &quot;2011-05-14&quot;  &quot;2011-05-07&quot;  &quot;2011-04-30&quot;  &quot;2011-04-23&quot; 
-[641] &quot;2011-04-16&quot;  &quot;2011-04-09&quot;  &quot;2011-04-02&quot;  &quot;2011-03-26&quot;  &quot;2011-03-19&quot; 
-[646] &quot;2011-03-12&quot;  &quot;2011-03-05&quot;  &quot;2011-02-26&quot;  &quot;2011-02-19&quot;  &quot;2011-02-12&quot; 
-[651] &quot;2011-02-05&quot;  &quot;2011-01-29&quot;  &quot;2011-01-22&quot;  &quot;2011-01-15&quot;  &quot;2011-01-08&quot; </code></pre>
-</div>
-</div>
-<div id="last-weekly-update" class="section level1" number="3">
-<h1><span class="header-section-number">3</span> Last weekly update</h1>
-<p>Let’s standardize on column names in last sheet</p>
-<div id="raw-data" class="section level2" number="3.1">
-<h2><span class="header-section-number">3.1</span> Raw data</h2>
-<pre class="r"><code>lastSheet &lt;-
-  read_xlsx(filename,
-            sheet     = lastWeek,
-            col_names = FALSE,   # names wrapped over 4 rows
-            col_types = &quot;text&quot;)  # don&#39;t guess types</code></pre>
-<pre class="r"><code>dim(lastSheet)</code></pre>
-<pre><code>[1] 57 10</code></pre>
-<pre class="r"><code>write_xlsx(lastSheet, paste0(&quot;HAVV-Last-Sheet-&quot;, lastWeek, &quot;.xlsx&quot;))</code></pre>
-</div>
-<div id="sheet-header-with-column-names" class="section level2" number="3.2">
-<h2><span class="header-section-number">3.2</span> Sheet header with
-column names</h2>
-<p>All data files should have four rows of column names and one row of
-dashes</p>
-<pre class="r"><code>HEADER_ROWS &lt;- 5</code></pre>
-<pre class="r"><code>lastHeader &lt;-   head(lastSheet, HEADER_ROWS)
-lastHeader[is.na(lastHeader)] &lt;- &quot;-&quot;      # Replace NAs with &quot;-&quot;
-
-lastHeader |&gt; Show()</code></pre>
-<div style="border: 1px solid #ddd; padding: 5px; ">
-<table class="table table-striped table-bordered table-condensed" style="width: auto !important; ">
-<caption>
-</caption>
-<thead>
-<tr>
-<th style="text-align:left;">
-…1
-</th>
-<th style="text-align:left;">
-…2
-</th>
-<th style="text-align:left;">
-…3
-</th>
-<th style="text-align:left;">
-…4
-</th>
-<th style="text-align:left;">
-…5
-</th>
-<th style="text-align:left;">
-…6
-</th>
-<th style="text-align:left;">
-…7
-</th>
-<th style="text-align:left;">
-…8
-</th>
-<th style="text-align:left;">
-…9
-</th>
-<th style="text-align:left;">
-…10
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-STATE/TERRITORY
-</td>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-<ol start="26" style="list-style-type: upper-alpha">
-<li></td>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-<ol start="24" style="list-style-type: upper-alpha">
-<li></td>
-<td style="text-align:left;">
-<ol start="25" style="list-style-type: upper-alpha">
-<li></td>
-<td style="text-align:left;">
-<ol start="22" style="list-style-type: upper-alpha">
-<li></td>
-<td style="text-align:left;">
-<ol start="20" style="list-style-type: upper-alpha">
-<li></td>
-<td style="text-align:left;">
-<ol start="23" style="list-style-type: upper-alpha">
-<li></td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-UN
-</td>
-<td style="text-align:left;">
-TOTAL
-</td>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-SINGLE
-</td>
-<td style="text-align:left;">
-SINGLE
-</td>
-<td style="text-align:left;">
-MULTIPLE
-</td>
-<td style="text-align:left;">
-MULTIPLE
-</td>
-<td style="text-align:left;">
-MULTIPLE
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-TOTAL
-</td>
-<td style="text-align:left;">
-PROCESSED
-</td>
-<td style="text-align:left;">
-NON
-</td>
-<td style="text-align:left;">
-TOTAL
-</td>
-<td style="text-align:left;">
-MATCH
-</td>
-<td style="text-align:left;">
-MATCH
-</td>
-<td style="text-align:left;">
-MATCH
-</td>
-<td style="text-align:left;">
-MATCH
-</td>
-<td style="text-align:left;">
-MATCH
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-<ul>
-<li></td>
-<td style="text-align:left;">
-TRANSACTIONS
-</td>
-<td style="text-align:left;">
-TRANSACTIONS
-</td>
-<td style="text-align:left;">
-MATCHES
-</td>
-<td style="text-align:left;">
-MATCHES
-</td>
-<td style="text-align:left;">
-ALIVE
-</td>
-<td style="text-align:left;">
-DECEASED
-</td>
-<td style="text-align:left;">
-ALIVE
-</td>
-<td style="text-align:left;">
-DECEASED
-</td>
-<td style="text-align:left;">
-MIXED
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
-——————
-</td>
-<td style="text-align:left;">
-————-
-</td>
-<td style="text-align:left;">
-————
-</td>
-<td style="text-align:left;">
-——–
-</td>
-<td style="text-align:left;">
-——–
-</td>
-<td style="text-align:left;">
-——-
-</td>
-<td style="text-align:left;">
-——–
-</td>
-<td style="text-align:left;">
-——–
-</td>
-<td style="text-align:left;">
-——–
-</td>
-<td style="text-align:left;">
-——–
-</td>
-</tr>
-</tbody>
-</table>
-</div></li>
-</ul></li>
-</ul></li>
-</ul></li>
-</ul></li>
-</ul></li>
-</ol></li>
-</ol></li>
-</ol></li>
-</ol></li>
-</ol></li>
-</ul></li>
-</ol></li>
-</ul></li>
-</ul>
-<div id="column-names" class="section level2" number="3.3">
-<h2><span class="header-section-number">3.3</span> Column names</h2>
-<p>Combine first four rows of header as column name</p>
-<p>Use these headers as “norm” for all sheets</p>
-<pre class="r"><code>smash &lt;- function(header, index)
-{
-  pull(header, index) |&gt; str_flatten(collapse = &quot;|&quot;)
-}</code></pre>
-<p>Apply to all 10 columns</p>
-<pre class="r"><code>lastColumnNames &lt;- 1:10 |&gt; map_chr(\(x) smash(lastHeader, x))
-lastColumnNames</code></pre>
-<pre><code> [1] &quot;STATE/TERRITORY|-|-|-|------------------&quot;
- [2] &quot;-|-|TOTAL|TRANSACTIONS|-------------&quot;    
- [3] &quot;-|UN|PROCESSED|TRANSACTIONS|------------&quot;
- [4] &quot;(Z)|TOTAL|NON|MATCHES|--------&quot;          
- [5] &quot;-|-|TOTAL|MATCHES|--------&quot;              
- [6] &quot;(X)|SINGLE|MATCH|ALIVE|-------&quot;          
- [7] &quot;(Y)|SINGLE|MATCH|DECEASED|--------&quot;      
- [8] &quot;(V)|MULTIPLE|MATCH|ALIVE|--------&quot;       
- [9] &quot;(T)|MULTIPLE|MATCH|DECEASED|--------&quot;    
-[10] &quot;(W)|MULTIPLE|MATCH|MIXED|--------&quot;       </code></pre>
-</div>
-<div id="rows-names" class="section level2" number="3.4">
-<h2><span class="header-section-number">3.4</span> Rows names</h2>
-<p>Are state names in the same order in all sheets?</p>
-<pre class="r"><code>lastRowNames &lt;- lastSheet |&gt; pull(`...1`)
-lastRowNames[is.na(lastRowNames)] &lt;- &quot;-&quot;
-
-lastRowNames</code></pre>
-<pre><code> [1] &quot;STATE/TERRITORY&quot;      &quot;-&quot;                    &quot;-&quot;                   
- [4] &quot;-&quot;                    &quot;------------------&quot;   &quot;ALABAMA&quot;             
- [7] &quot;ALASKA&quot;               &quot;ARIZONA&quot;              &quot;ARKANSAS&quot;            
-[10] &quot;CALIFORNIA&quot;           &quot;COLORADO&quot;             &quot;CONNECTICUT&quot;         
-[13] &quot;DELAWARE&quot;             &quot;DISTRICT OF COLUMBIA&quot; &quot;FLORIDA&quot;             
-[16] &quot;GEORGIA&quot;              &quot;HAWAII&quot;               &quot;IDAHO&quot;               
-[19] &quot;ILLINOIS&quot;             &quot;INDIANA&quot;              &quot;IOWA&quot;                
-[22] &quot;KANSAS&quot;               &quot;KENTUCKY&quot;             &quot;LOUISIANA&quot;           
-[25] &quot;MAINE&quot;                &quot;MARYLAND&quot;             &quot;MASSACHUSETTS&quot;       
-[28] &quot;MICHIGAN&quot;             &quot;MINNESOTA&quot;            &quot;MISSISSIPPI&quot;         
-[31] &quot;MISSOURI&quot;             &quot;MONTANA&quot;              &quot;NEBRASKA&quot;            
-[34] &quot;NEVADA&quot;               &quot;NEW HAMPSHIRE&quot;        &quot;NEW JERSEY&quot;          
-[37] &quot;NEW MEXICO&quot;           &quot;NEW YORK&quot;             &quot;NORTH CAROLINA&quot;      
-[40] &quot;NORTH DAKOTA&quot;         &quot;OHIO&quot;                 &quot;OKLAHOMA&quot;            
-[43] &quot;OREGON&quot;               &quot;PENNSYLVANIA&quot;         &quot;RHODE ISLAND&quot;        
-[46] &quot;SOUTH CAROLINA&quot;       &quot;SOUTH DAKOTA&quot;         &quot;TENNESSEE&quot;           
-[49] &quot;TEXAS&quot;                &quot;UTAH&quot;                 &quot;VERMONT&quot;             
-[52] &quot;VIRGINIA&quot;             &quot;WASHINGTON&quot;           &quot;WEST VIRGINIA&quot;       
-[55] &quot;WISCONSIN&quot;            &quot;WYOMING&quot;              &quot;Total&quot;               </code></pre>
-<p>Note: early sheets <code>2011-01-15</code> through
-<code>2011-03-12</code> used the plural <code>Totals</code> instead.</p>
-<p>The older form will be replaced with the recent form below when the
-sheets are combined.</p>
-</div>
-<div id="validation-checks" class="section level1" number="4">
-<h1><span class="header-section-number">4</span> Validation checks</h1>
-<div id="dimensions" class="section level2" number="4.1">
-<h2><span class="header-section-number">4.1</span> Dimensions</h2>
-<p>Do all sheets have the same dimensions? Same number of rows and
-columns?</p>
-<p>Let’s use <code>lastSheet</code> as the “norm”.</p>
-<p>See <a href="https://github.com/tidyverse/tibble/issues/1549">Suppress message
-of new names</a> for info about <code>.name_repair</code>.</p>
-<p>Use <code>for</code> loop here in case there are problems to
-explore.</p>
-<pre class="r"><code>for (i in 1:nrow(sheets))
-{
-  havv &lt;- read_xlsx(filename,
-                    sheet        = sheets$name[i],
-                    col_names    = FALSE,
-                    .name_repair = &quot;unique_quiet&quot;,
-                    col_types    = &quot;text&quot;)  # don&#39;t guess types
-  sheets$rows[i] &lt;- nrow(havv)
-  sheets$cols[i] &lt;- ncol(havv)
-
-  # Show only names of problem sheets
-  if (nrow(havv) != nrow(lastSheet)  |
-      ncol(havv) != ncol(lastSheet)  |
-      str_sub(sheets$name[i], 1, 1) == &quot;0&quot;)  # one oddball name
-  {
-    cat(i, sheets$name[i], nrow(havv), ncol(havv), &quot;\n&quot;)
-
-    write_xlsx(havv, paste0(&quot;Problem-HAVV-Sheet-&quot;, sheets$name[i], &quot;.xlsx&quot;))
-  }
-}</code></pre>
-<pre><code>301 09092017 57 10 
-496 2014-01-04 71 10 
-514 2013-09-07 57 16138 
-515 2013-08-31 57 16138 
-516 2013-08-24 57 16138 
-517 2013-08-17 57 16138 
-518 2013-08-10 57 16138 
-520 2013-07-27 57 16138 </code></pre>
-<p>Review of problem sheets:</p>
-<ul>
-<li><p><code>09092017</code> has the wrong date format. Should be:
-<code>2017-09-09</code></p></li>
-<li><p><code>2014-01-04</code> has 13 extra “blank” rows after the Total
-row, followed by a row of numbers without any explanation. What are
-these numbers?</p></li>
-</ul>
-<p><code>27752  0  18522  9230  9081  147  2  0  0</code></p>
-<ul>
-<li><code>2013-09-07</code> through <code>2013-07-27</code> have 16,000+
-extra “blank” columns</li>
-</ul>
-<p>The sheets with 16138 columns could be a problem, but the extra
-columns can be ignored.</p>
-</div>
-<div id="column-and-row-names" class="section level2" number="4.2">
-<h2><span class="header-section-number">4.2</span> Column and row
-names</h2>
-<p>Do sheets all have same 5-line column names? [Yes, except for
-one]</p>
-<p>Do sheets all have same state row names in the same order? [Not in
-past years; might be OK?]</p>
-<p>Again, use <code>lastSheet</code> as the norm.</p>
-<p>Look at headers, look at first column, in all sheets.</p>
-<p>Use <code>for</code> loop here in case there are problems to
-explore.</p>
-<pre class="r"><code>for (i in 1:nrow(sheets))
-{
-  havv &lt;- read_xlsx(filename,
-                    sheet        = sheets$name[i],
-                    col_names    = FALSE,
-                    .name_repair = &quot;unique_quiet&quot;,
-                    col_types    = &quot;text&quot;)  # don&#39;t guess types
-
-  header &lt;- head(havv, HEADER_ROWS)
-  header[is.na(header)] &lt;- &quot;-&quot;
-  columnNames &lt;- 1:10 |&gt; map_chr(\(x) smash(header, x))
-
-  # Show only column names of problem sheets
-  if (!all(columnNames == lastColumnNames))
-  {
-    cat(i, sheets$name[i], &quot;Column names mismatch\n&quot;)
-    cat(columnNames, &quot;\n&quot;)
-
-    write_xlsx(havv, paste0(&quot;Problem-HAVV-Sheet-Column-Names-&quot;, sheets$name[i], &quot;.xlsx&quot;))
-
-  } else {
-     sheets$columnNameMatch[i] &lt;- TRUE
-  }
-
-  rowNames &lt;- havv |&gt; pull(`...1`)
-  rowNames[is.na(rowNames)] &lt;- &quot;-&quot;
-
-  # Too many to show here, so record only in Sheets-Summary
-  if (all(rowNames == lastRowNames))
-  {
-     sheets$rowNameMatch[i] &lt;- TRUE
-  }
-}</code></pre>
-<pre><code>570 2012-08-18 Column names mismatch
-STATE/TERRITORY|-|-|-|- -|-|TOTAL|TRANSACTIONS|- -|UN|PROCESSED|TRANSACTIONS|- (Z)|TOTAL|NON|MATCHES|- -|-|TOTAL|MATCHES|- (X)|SINGLE|MATCH|ALIVE|- (Y)|SINGLE|MATCH|DECEASED|- (V)|MULTIPLE|MATCH|ALIVE|- (T)|MULTIPLE|MATCH|DECEASED|- (W)|MULTIPLE|MATCH|MIXED|- </code></pre>
-<p>Review of problem sheet:</p>
-<p>Sheet <code>2012-08-18</code> has a blank row 5 instead of a row of
-dashes under the column names. OK to ignore.</p>
-</div>
-<div id="sheet-summary" class="section level2" number="4.3">
-<h2><span class="header-section-number">4.3</span> Sheet Summary</h2>
-<pre class="r"><code>write_xlsx(sheets, paste0(&quot;HAVV-Sheets-Check-Summary-&quot;,firstWeek, &quot;-to-&quot;, lastWeek, &quot;.xlsx&quot;))</code></pre>
-</div>
-</div>
-<div id="combine-all-sheets" class="section level1" number="5">
-<h1><span class="header-section-number">5</span> Combine all sheets</h1>
-<p>Analysis of time series by state is quite difficult when Excel sheets
-are by week.</p>
-<p>Let’s combine all sheets into single table to make analysis
-easier.</p>
-<div id="helper-function" class="section level2" number="5.1">
-<h2><span class="header-section-number">5.1</span> Helper function</h2>
-<p>Function to read and prepare sheet to be combined with all others</p>
-<p>Fix problems with too many columns or rows in some sheets:</p>
-<ul>
-<li><p>Use <code>range</code> when reading a sheet to avoid problems
-with the 6 sheets with &gt;16,000 columns, and rbinding the
-results.</p></li>
-<li><p>Use <code>head</code> to limit each weekly file to 57 - 5 = 52
-rows. (5 header rows aleady removed). This fixes issue with 2014-01-04
-having 13 extra “blank” rows and an extra data row.</p></li>
-</ul>
-<pre class="r"><code>read_havv_sheet &lt;- function(filename, sheetname)
-{
-  havv &lt;-
-    read_xlsx(filename,
-              sheet     = sheetname,
-              col_names = FALSE,
-              range     = cell_cols(&quot;A:J&quot;),        # avoid problems with sheets with &gt; 16,000 columns
-              .name_repair = &quot;unique_quiet&quot;) |&gt;
-    mutate( `Week End Date` = sheetname)     |&gt;    # Date of the Excel tab
-    relocate( `Week End Date`)               |&gt;
-    tail(-HEADER_ROWS)                       |&gt;    # ignore multi-row column names (57 -&gt; 52 rows)
-    head(52)                                 |&gt;    # fix problem with extra rows in week `2014-01-04`
-    rename(
-            `State Name`              = `...1`,    # Standardize all the multi-row column names
-            `Total Transactions`      = `...2`,    #   using HAVV names introduced in June 2026
-            Unprocessed               = `...3`,
-            `No Match`                = `...4`,
-            Matched                   = `...5`,
-            `Single Alive Match`      = `...6`,
-            `Single Deceased Match`   = `...7`,
-            `Multiple Alive Match`    = `...8`,
-            `Multiple Deceased Match` = `...9`,
-            `Multiple Mixed Match`    = `...10`
-          )
-}</code></pre>
-<p>With all checks above, OK to use purrr’s <code>map_dfr</code> to read
-all sheets into a single tibble.</p>
-<p><code>map_dfr</code> creates data frame and rbinds all rows.</p>
-<pre class="r"><code>havvAll &lt;-
-  sheets$name |&gt;
-  map_dfr(\(x) read_havv_sheet(filename, x))
-
-dim(havvAll)</code></pre>
-<pre><code>[1] 34060    11</code></pre>
-</div>
-</div>
-<div id="cleanup" class="section level1" number="6">
-<h1><span class="header-section-number">6</span> Cleanup</h1>
-<div id="standardize-capitalization-of-statesterritories" class="section level2" number="6.1">
-<h2><span class="header-section-number">6.1</span> Standardize
-capitalization of states/territories</h2>
-<pre class="r"><code>havvAll &lt;-
-  havvAll   |&gt;
-  mutate(`State Name` = str_to_title(`State Name`))</code></pre>
-<p>Shorten <code>District of Columbia</code> to DC</p>
-<pre class="r"><code>havvAll$`State Name`[ havvAll$`State Name` == &quot;District Of Columbia&quot; ] &lt;- &quot;DC&quot;</code></pre>
-<p>Fix <code>Nebrasks</code> in <code>2016-08-27</code> filing</p>
-<pre class="r"><code>havvAll |&gt; filter(`State Name` == &quot;Nebrasks&quot;) |&gt; Show()</code></pre>
-<div style="border: 1px solid #ddd; padding: 5px; ">
-<table class="table table-striped table-bordered table-condensed" style="width: auto !important; ">
-<caption>
-</caption>
-<thead>
-<tr>
-<th style="text-align:left;">
-Week End Date
-</th>
-<th style="text-align:left;">
-State Name
-</th>
-<th style="text-align:left;">
-Total Transactions
-</th>
-<th style="text-align:left;">
-Unprocessed
-</th>
-<th style="text-align:left;">
-No Match
-</th>
-<th style="text-align:left;">
-Matched
-</th>
-<th style="text-align:left;">
-Single Alive Match
-</th>
-<th style="text-align:left;">
-Single Deceased Match
-</th>
-<th style="text-align:left;">
-Multiple Alive Match
-</th>
-<th style="text-align:left;">
-Multiple Deceased Match
-</th>
-<th style="text-align:left;">
-Multiple Mixed Match
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left;">
-2016-08-27
-</td>
-<td style="text-align:left;">
-Nebrasks
-</td>
-<td style="text-align:left;">
-339
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-98
-</td>
-<td style="text-align:left;">
-241
-</td>
-<td style="text-align:left;">
-241
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-0
-</td>
-<td style="text-align:left;">
-0
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<pre class="r"><code>havvAll$`State Name`[havvAll$`State Name` == &quot;Nebrasks&quot;] &lt;- &quot;Nebraska&quot;</code></pre>
-<pre class="r"><code>table(havvAll$`State Name`)</code></pre>
-<pre><code>
-       Alabama         Alaska        Arizona       Arkansas     California 
-           654            655            655            655            655 
-      Colorado    Connecticut             DC       Delaware        Florida 
-           655            655            655            655            655 
-       Georgia         Hawaii          Idaho       Illinois        Indiana 
-           655            656            655            655            655 
-          Iowa         Kansas       Kentucky      Louisiana          Maine 
-           655            655            655            655            655 
-      Maryland  Massachusetts       Michigan      Minnesota    Mississippi 
-           655            655            655            655            655 
-      Missouri        Montana       Nebraska         Nevada  New Hampshire 
-           655            655            655            655            655 
-    New Jersey     New Mexico       New York North Carolina   North Dakota 
-           655            655            655            655            655 
-          Ohio       Oklahoma         Oregon   Pennsylvania   Rhode Island 
-           655            655            655            655            655 
-South Carolina   South Dakota      Tennessee          Texas          Total 
-           655            655            655            655            636 
-        Totals           Utah        Vermont       Virginia     Washington 
-            19            655            655            655            655 
- West Virginia      Wisconsin        Wyoming 
-           655            655            655 </code></pre>
-<p>Note Alabama appears to be missing one record compared to other
-states. Note “Total” and “Totals” for US Totals.</p>
-</div>
-<div id="fix-problem-sheet-name-for-week-of-09092017" class="section level2" number="6.2">
-<h2><span class="header-section-number">6.2</span> Fix problem sheet
-name for week of <code>09092017</code></h2>
-<p>sheet <code>09092017</code> should he <code>2017-09-09</code> to be
-consistent with other sheets</p>
-<pre class="r"><code>problemRows &lt;- havvAll$`Week End Date` == &quot;09092017&quot;
-havvAll$`Week End Date`[problemRows] &lt;- &quot;2017-09-09&quot;
-sum(problemRows)</code></pre>
-<pre><code>[1] 52</code></pre>
-<p>“States” per weekly report all have 52 records</p>
-<pre class="r"><code>all( table(havvAll$`Week End Date`)  == 52 )</code></pre>
-<pre><code>[1] TRUE</code></pre>
-</div>
-<div id="convert-character-fields-to-numeric" class="section level2" number="6.3">
-<h2><span class="header-section-number">6.3</span> Convert character
-fields to numeric</h2>
-<p>All HAVV numbers from Excel were read as characters. Let’s fix
-that.</p>
-<p>R’s syntax to identify an anonymous function here (as.numeric) is a
-bit obtuse.</p>
-<pre class="r"><code>havvAll &lt;-
-  havvAll |&gt;
-  mutate(
-          across(3:last_col(), ~ as.numeric(.))
-        )</code></pre>
-</div>
-<div id="add-new-values" class="section level2" number="6.4">
-<h2><span class="header-section-number">6.4</span> Add new values</h2>
-<ul>
-<li>Analysis percentages: <code>Percent No Match</code>,
-<code>Percent Match Deceased</code></li>
-</ul>
-<p>Date values: <code>Date</code>, <code>Year</code></p>
-<p>These values may be helpful in filtering or creating plots.</p>
-<p>Extract year from <code>Week End Date</code> which is either a date
-YYYY-MM-DD or totals-YYYY</p>
-<pre class="r"><code>havvAll &lt;-
-  havvAll  |&gt;
+<div id="read-havv-history-file" class="section level1" number="4">
+<h1><span class="header-section-number">4</span> Read HAVV history
+file</h1>
+<p>Add some percentages to aid comparisons among states.</p>
+<p>Add <code>Year</code> to simplify filtering.</p>
+<pre class="r"><code>havvHistory &lt;- 
+  read_csv(filename, show_col_types = FALSE) |&gt;
+  rename(`State Name` = `AAMVA State Name`)  |&gt;    # No reason for AAMVA nonprofit name here
   mutate(
          `Percent No Match`       = round(100 * `No Match` / `Total Transactions`, 3),
 
          # ignore `Multiple Mixed Match` since it&#39;s ambiguous and rarely specified
          `Percent Match Deceased` = round(100 * (`Single Deceased Match` +
                                                  `Multiple Deceased Match`) / Matched, 3),
+         Year = str_sub(`Week End Date`, 1, 4) |&gt;
+                as.numeric()
+        )
+  
+glimpse(havvHistory)</code></pre>
+<pre><code>Rows: 32,793
+Columns: 14
+$ `Week End Date`           &lt;date&gt; 2011-01-08, 2011-01-08, 2011-01-08, 2011-01…
+$ `State Name`              &lt;chr&gt; &quot;Alabama&quot;, &quot;Alaska&quot;, &quot;Arizona&quot;, &quot;Arkansas&quot;, …
+$ `Total Transactions`      &lt;dbl&gt; 3368, 43, 14865, 90, 11975, 0, 81, 4, 0, 0, …
+$ Unprocessed               &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,…
+$ `No Match`                &lt;dbl&gt; 372, 13, 6098, 22, 11037, 0, 20, 0, 0, 0, 11…
+$ Matched                   &lt;dbl&gt; 2996, 30, 8767, 68, 938, 0, 61, 4, 0, 0, 434…
+$ `Single Alive Match`      &lt;dbl&gt; 2851, 29, 8762, 68, 933, 0, 61, 4, 0, 0, 434…
+$ `Single Deceased Match`   &lt;dbl&gt; 145, 1, 5, 0, 5, 0, 0, 0, 0, 0, 0, 0, 16, 8,…
+$ `Multiple Alive Match`    &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1,…
+$ `Multiple Deceased Match` &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,…
+$ `Multiple Mixed Match`    &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,…
+$ `Percent No Match`        &lt;dbl&gt; 11.045, 30.233, 41.023, 24.444, 92.167, NaN,…
+$ `Percent Match Deceased`  &lt;dbl&gt; 4.840, 3.333, 0.057, 0.000, 0.533, NaN, 0.00…
+$ Year                      &lt;dbl&gt; 2011, 2011, 2011, 2011, 2011, 2011, 2011, 20…</code></pre>
+<div id="summary-stats" class="section level2" number="4.1">
+<h2><span class="header-section-number">4.1</span> Summary Stats</h2>
+<p>Only two of the field have missing values (indicated by the
+<code>na.rm</code> parameters below)</p>
+<pre class="r"><code>overallStats &lt;- 
+  havvHistory          |&gt;
+  summarize(
+             Records   = n(),
+             States    = n_distinct(`State Name`),
+             
+             FirstWeek = min(`Week End Date`),
+             LastWeek  = max(`Week End Date`),
+             Weeks     = n_distinct(`Week End Date`),
+            
+             
+             `Total Transactions`      = sum(`Total Transactions`),
+             Unprocessed               = sum(Unprocessed),
+             `No Match`                = sum(`No Match`),
+             Matched                   = sum(Matched,                 na.rm = TRUE),
+             `Single Alive Match`      = sum(`Single Alive Match`),
+             `Single Deceased Match`   = sum(`Single Deceased Match`, na.rm = TRUE),
+             `Multiple Alive Match`    = sum(`Multiple Alive Match`),
+             `Multiple Deceased Match` = sum(`Multiple Deceased Match`),
+             `Multiple Mixed Match`    = sum(`Multiple Mixed Match`)      
+           )         
 
-         Date = ymd(`Week End Date`),    # will create warnings for failed conversions (ignore)
-         Year = case_when(
-                           str_sub(`Week End Date`, 1, 6) == &quot;totals&quot;  ~ str_sub(`Week End Date`, -4),   # last 4
-                           TRUE                                        ~ str_sub(`Week End Date`, 1, 4)  # first 4
-                         ),
-         Year = as.numeric(Year)
-        )</code></pre>
-<p>Ignore parse failure here, since it’s from a total line.</p>
+firstWeek &lt;- as.character(overallStats$FirstWeek)
+lastWeek  &lt;- as.character(overallStats$LastWeek)
+
+write_xlsx(overallStats, 
+           paste0(&quot;HAVV-History-Overall-Stats-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.xlsx&quot;))
+   
+overallStats |&gt;
+  Show(bigMark = &quot;,&quot;)</code></pre>
+<div style="border: 1px solid #ddd; padding: 5px; ">
+<table class="table table-striped table-bordered table-condensed" style="width: auto !important; ">
+<caption>
+</caption>
+<thead>
+<tr>
+<th style="text-align:right;">
+Records
+</th>
+<th style="text-align:right;">
+States
+</th>
+<th style="text-align:left;">
+FirstWeek
+</th>
+<th style="text-align:left;">
+LastWeek
+</th>
+<th style="text-align:right;">
+Weeks
+</th>
+<th style="text-align:right;">
+Total Transactions
+</th>
+<th style="text-align:right;">
+Unprocessed
+</th>
+<th style="text-align:right;">
+No Match
+</th>
+<th style="text-align:right;">
+Matched
+</th>
+<th style="text-align:right;">
+Single Alive Match
+</th>
+<th style="text-align:right;">
+Single Deceased Match
+</th>
+<th style="text-align:right;">
+Multiple Alive Match
+</th>
+<th style="text-align:right;">
+Multiple Deceased Match
+</th>
+<th style="text-align:right;">
+Multiple Mixed Match
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right;">
+32,793
+</td>
+<td style="text-align:right;">
+51
+</td>
+<td style="text-align:left;">
+2011-01-08
+</td>
+<td style="text-align:left;">
+2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+70,355,805
+</td>
+<td style="text-align:right;">
+756
+</td>
+<td style="text-align:right;">
+22,497,311
+</td>
+<td style="text-align:right;">
+47,857,738
+</td>
+<td style="text-align:right;">
+47,083,096
+</td>
+<td style="text-align:right;">
+768,400
+</td>
+<td style="text-align:right;">
+4,829
+</td>
+<td style="text-align:right;">
+17
+</td>
+<td style="text-align:right;">
+1,396
+</td>
+</tr>
+</tbody>
+</table>
 </div>
-<div id="fix-totals" class="section level2" number="6.5">
-<h2><span class="header-section-number">6.5</span> Fix
-<code>TOTALS</code></h2>
-<p>Change “Total” and “Totals” to “USTotal” in <code>State Name</code>
-in some very early sheets</p>
-<pre class="r"><code>fixTotal &lt;- which(havvAll$`State Name` %in% c(&quot;Total&quot;, &quot;Totals&quot;))  # &quot;standardized&quot; above</code></pre>
-<pre class="r"><code>havvAll$`State Name`[fixTotal] &lt;- &quot;_USTotal_&quot;
+</div>
+</div>
+<div id="write-complete-history-file" class="section level1" number="5">
+<h1><span class="header-section-number">5</span> Write complete History
+file</h1>
+<div id="create-excel-and-csv-versions-of-havv-history-data" class="section level2" number="5.1">
+<h2><span class="header-section-number">5.1</span> Create Excel and CSV
+versions of HAVV history data</h2>
+<p>Excel files are always smaller.</p>
+<p>These files are in the same order as the original HAVV data, i.e.,
+<code>Week End Date</code> then states</p>
+<pre class="r"><code>write_xlsx(havvHistory, paste0(&quot;HAVV-History-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.xlsx&quot;))
+write_csv (havvHistory, paste0(&quot;HAVV-History-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.csv&quot;))
 
-table(havvAll$`State Name`)</code></pre>
+nrow(havvHistory)</code></pre>
+<pre><code>[1] 32793</code></pre>
+</div>
+<div id="create-separate-state-havv-history-files" class="section level2" number="5.2">
+<h2><span class="header-section-number">5.2</span> Create separate state
+HAVV history files</h2>
+<p>Some states have HAVV history but are not included in current
+releases.</p>
+<p>In late June 2026 a second new version had …</p>
+<ul>
+<li><p>Only 51 states. “US Totals” as a state was removed.</p></li>
+<li><p>12 yearly totals removed from from each state [i.e., removed
+<code>Week End Date</code> rows <code>totals-2011</code> through
+<code>totals-2022</code>)</p></li>
+</ul>
+<pre class="r"><code>table(havvHistory$`State Name`)</code></pre>
 <pre><code>
-     _USTotal_        Alabama         Alaska        Arizona       Arkansas 
-           655            654            655            655            655 
-    California       Colorado    Connecticut             DC       Delaware 
-           655            655            655            655            655 
-       Florida        Georgia         Hawaii          Idaho       Illinois 
-           655            655            656            655            655 
-       Indiana           Iowa         Kansas       Kentucky      Louisiana 
-           655            655            655            655            655 
-         Maine       Maryland  Massachusetts       Michigan      Minnesota 
-           655            655            655            655            655 
-   Mississippi       Missouri        Montana       Nebraska         Nevada 
-           655            655            655            655            655 
- New Hampshire     New Jersey     New Mexico       New York North Carolina 
-           655            655            655            655            655 
-  North Dakota           Ohio       Oklahoma         Oregon   Pennsylvania 
-           655            655            655            655            655 
-  Rhode Island South Carolina   South Dakota      Tennessee          Texas 
-           655            655            655            655            655 
-          Utah        Vermont       Virginia     Washington  West Virginia 
-           655            655            655            655            655 
-     Wisconsin        Wyoming 
-           655            655 </code></pre>
+             Alabama               Alaska              Arizona 
+                 642                  643                  643 
+            Arkansas           California             Colorado 
+                 643                  643                  643 
+         Connecticut             Delaware District of Columbia 
+                 643                  643                  643 
+             Florida              Georgia               Hawaii 
+                 643                  643                  644 
+               Idaho             Illinois              Indiana 
+                 643                  643                  643 
+                Iowa               Kansas             Kentucky 
+                 643                  643                  643 
+           Louisiana                Maine             Maryland 
+                 643                  643                  643 
+       Massachusetts             Michigan            Minnesota 
+                 643                  643                  643 
+         Mississippi             Missouri              Montana 
+                 643                  643                  643 
+            Nebraska               Nevada        New Hampshire 
+                 643                  643                  643 
+          New Jersey           New Mexico             New York 
+                 643                  643                  643 
+      North Carolina         North Dakota                 Ohio 
+                 643                  643                  643 
+            Oklahoma               Oregon         Pennsylvania 
+                 643                  643                  643 
+        Rhode Island       South Carolina         South Dakota 
+                 643                  643                  643 
+           Tennessee                Texas                 Utah 
+                 643                  643                  643 
+             Vermont             Virginia           Washington 
+                 643                  643                  643 
+       West Virginia            Wisconsin              Wyoming 
+                 643                  643                  643 </code></pre>
 </div>
-</div>
-<div id="create-excel-and-csv-versions-of-combined-data" class="section level1" number="7">
-<h1><span class="header-section-number">7</span> Create Excel and CSV
-versions of combined data</h1>
-<pre class="r"><code>write_xlsx(havvAll, paste0(&quot;HAVV-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.xlsx&quot;))
-write_csv (havvAll, paste0(&quot;HAVV-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.csv&quot;))
-
-nrow(havvAll)</code></pre>
-<pre><code>[1] 34060</code></pre>
-</div>
-<div id="state-summary" class="section level1" number="8">
-<h1><span class="header-section-number">8</span> State summary</h1>
-<pre class="r"><code>STATE_FOLDER &lt;- &quot;State&quot;
-if (!dir.exists(STATE_FOLDER))
-{
-  dir.create(STATE_FOLDER)
-}</code></pre>
-<div id="sort-by-state-year-date." class="section level2" number="8.1">
-<h2><span class="header-section-number">8.1</span> Sort by state, Year,
-Date.</h2>
-<p>Yearly state totals are last entry for year.</p>
-<p>State totals are not present for partial year 2023: no “totals-2023”
-row.</p>
-<p><code>_USTotal_</code> treated like a state for national totals</p>
-<pre class="r"><code>havvAll &lt;-
-  havvAll  |&gt;
-  arrange(`State Name`, Year, Date)
-
-dim(havvAll)</code></pre>
-<pre><code>[1] 34060    15</code></pre>
-<pre class="r"><code>write_xlsx(havvAll, paste0(&quot;HAVV-by-State-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.xlsx&quot;))</code></pre>
-</div>
-<div id="split-by-state" class="section level2" number="8.2">
-<h2><span class="header-section-number">8.2</span> Split by state</h2>
+<div id="split-data-by-state" class="section level2" number="5.3">
+<h2><span class="header-section-number">5.3</span> Split data by
+state</h2>
+<p>Create list of tibbles each with data from one state</p>
 <pre class="r"><code>stateList &lt;-
-  havvAll                          |&gt;
+  havvHistory                |&gt;
   group_split(`State Name`)
 
 length(stateList)</code></pre>
-<pre><code>[1] 52</code></pre>
+<pre><code>[1] 51</code></pre>
+<p>Tibble with list of states</p>
 <pre class="r"><code>stateSummary &lt;-
   tibble(
           State    = lapply(stateList, function(x) x$`State Name`[1]) |&gt; unlist()
         )
 
 dim(stateSummary)</code></pre>
-<pre><code>[1] 52  1</code></pre>
-<p>Write separate state files</p>
+<pre><code>[1] 51  1</code></pre>
+</div>
+<div id="write-separate-state-havv-history-files" class="section level2" number="5.4">
+<h2><span class="header-section-number">5.4</span> Write separate state
+HAVV history files</h2>
+<pre class="r"><code>STATE_FOLDER &lt;- &quot;State&quot;
+if (!dir.exists(STATE_FOLDER))
+{
+  dir.create(STATE_FOLDER)
+}</code></pre>
+</div>
+<div id="sort-all-havv-data-by-state-week" class="section level2" number="5.5">
+<h2><span class="header-section-number">5.5</span> Sort all HAVV data by
+state, Week</h2>
+<pre class="r"><code>havvHistory &lt;-
+  havvHistory  |&gt;
+  arrange(`State Name`, `Week End Date`)
+
+dim(havvHistory)</code></pre>
+<pre><code>[1] 32793    14</code></pre>
+</div>
+<div id="split-by-state" class="section level2" number="5.6">
+<h2><span class="header-section-number">5.6</span> Split by state</h2>
+<pre class="r"><code>stateList &lt;-
+  havvHistory            |&gt;
+  group_split(`State Name`)
+
+length(stateList)</code></pre>
+<pre><code>[1] 51</code></pre>
+<pre class="r"><code>stateSummary &lt;-
+  tibble(
+          State    = lapply(stateList, function(x) x$`State Name`[1]) |&gt; unlist()
+        )
+
+dim(stateSummary)</code></pre>
+<pre><code>[1] 51  1</code></pre>
+</div>
+<div id="write-separate-state-files" class="section level2" number="5.7">
+<h2><span class="header-section-number">5.7</span> Write separate state
+files</h2>
 <pre class="r"><code>for (state in 1:length(stateList))
 {
   stateName &lt;- stateSummary$State[state]
-  havv &lt;- stateList[[state]]
+  havvState &lt;- stateList[[state]]
 
-  write_xlsx(havv,
+  write_xlsx(havvState,
              paste0(STATE_FOLDER,
                     &quot;/&quot;, stateName,
                     &quot;-HAVV-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek,
                     &quot;.xlsx&quot;))
 }</code></pre>
 </div>
-<div id="weekly-stats-by-state-all-years" class="section level2" number="8.3">
-<h2><span class="header-section-number">8.3</span> Weekly Stats by State
+<div id="weekly-stats-by-state-all-years" class="section level2" number="5.8">
+<h2><span class="header-section-number">5.8</span> Weekly Stats by State
 (all years)</h2>
-<p>A number of states have little usable data. Not all states shown here
-will be in the new ongoing HAVV data releases.</p>
-<pre class="r"><code>weekly &lt;-
-  havvAll  |&gt;
-  filter(!is.na(Date))   # ignore total rows
-
-dim(weekly)</code></pre>
-<pre><code>[1] 33436    15</code></pre>
 <pre class="r"><code>weeklyByState &lt;-
-  weekly                    |&gt;
-  group_by(`State Name`) |&gt;
+  havvHistory             |&gt;
+  group_by(`State Name`)  |&gt;
   summarize(
-             Records = n(),
+             # Metadata
+             Records             = n(),
+             FirstWeek           = min(`Week End Date`, na.rm = TRUE),
+             LastWeek            = max(`Week End Date`, na.rm = TRUE),
+             Weeks               = n_distinct(`Week End Date`),    
              
-             firstDate           = min(Date, na.rm = TRUE),
-             lastDate            = max(Date, na.rm = TRUE),
-
+             # Weekly stats
              minTransactions     = min(`Total Transactions`, na.rm = TRUE),
              meanTransactions    = round(mean(`Total Transactions`, na.rm = TRUE)),
              medianTransactions  = round(median(`Total Transactions`, na.rm = TRUE)),
@@ -2970,8 +2329,30 @@ dim(weekly)</code></pre>
              meanMatchDeceased   = round(mean(`Percent Match Deceased`, na.rm = TRUE)),
              medianMatchDeceased = round(median(`Percent Match Deceased`, na.rm = TRUE)),
              maxMatchDeceased    = max(`Percent Match Deceased`, na.rm = TRUE),
-           )                |&gt;
-  inner_join(stateSummary, by = c(`State Name` = &quot;State&quot;))</code></pre>
+             
+             # State stats -- redefines values, so run last
+             `Total Transactions`      = sum(`Total Transactions`),  
+             Unprocessed               = sum(Unprocessed),
+             `No Match`                = sum(`No Match`),
+             Matched                   = sum(Matched,                 na.rm = TRUE),
+             `Single Alive Match`      = sum(`Single Alive Match`),
+             `Single Deceased Match`   = sum(`Single Deceased Match`, na.rm = TRUE),
+             `Multiple Alive Match`    = sum(`Multiple Alive Match`),
+             `Multiple Deceased Match` = sum(`Multiple Deceased Match`),
+             `Multiple Mixed Match`    = sum(`Multiple Mixed Match`)
+           )                     |&gt;
+  inner_join(stateSummary, by = c(`State Name` = &quot;State&quot;))  |&gt;
+  relocate(
+            `Total Transactions`,
+            Unprocessed,
+            `No Match`,
+            Matched,
+            `Single Alive Match`,
+            `Single Deceased Match`,
+            `Multiple Alive Match`,
+            `Multiple Deceased Match`,
+            `Multiple Mixed Match`,
+            .after = Weeks)</code></pre>
 <p>Warnings OK since some states have little or no data</p>
 <pre class="r"><code>options(scipen = 999)
 weeklyByState |&gt; Show()</code></pre>
@@ -2988,10 +2369,40 @@ State Name
 Records
 </th>
 <th style="text-align:left;">
-firstDate
+FirstWeek
 </th>
 <th style="text-align:left;">
-lastDate
+LastWeek
+</th>
+<th style="text-align:right;">
+Weeks
+</th>
+<th style="text-align:right;">
+Total Transactions
+</th>
+<th style="text-align:right;">
+Unprocessed
+</th>
+<th style="text-align:right;">
+No Match
+</th>
+<th style="text-align:right;">
+Matched
+</th>
+<th style="text-align:right;">
+Single Alive Match
+</th>
+<th style="text-align:right;">
+Single Deceased Match
+</th>
+<th style="text-align:right;">
+Multiple Alive Match
+</th>
+<th style="text-align:right;">
+Multiple Deceased Match
+</th>
+<th style="text-align:right;">
+Multiple Mixed Match
 </th>
 <th style="text-align:right;">
 minTransactions
@@ -3046,6 +2457,36 @@ Alabama
 2023-04-29
 </td>
 <td style="text-align:right;">
+642
+</td>
+<td style="text-align:right;">
+1398643
+</td>
+<td style="text-align:right;">
+40
+</td>
+<td style="text-align:right;">
+186801
+</td>
+<td style="text-align:right;">
+1211802
+</td>
+<td style="text-align:right;">
+1115878
+</td>
+<td style="text-align:right;">
+95636
+</td>
+<td style="text-align:right;">
+232
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+51
+</td>
+<td style="text-align:right;">
 187
 </td>
 <td style="text-align:right;">
@@ -3094,6 +2535,36 @@ Alaska
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+48078
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+15815
+</td>
+<td style="text-align:right;">
+32263
+</td>
+<td style="text-align:right;">
+28946
+</td>
+<td style="text-align:right;">
+3311
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
 </td>
 <td style="text-align:right;">
 0
@@ -3146,6 +2617,36 @@ Arizona
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+3853501
+</td>
+<td style="text-align:right;">
+133
+</td>
+<td style="text-align:right;">
+1582471
+</td>
+<td style="text-align:right;">
+2270897
+</td>
+<td style="text-align:right;">
+2256282
+</td>
+<td style="text-align:right;">
+14292
+</td>
+<td style="text-align:right;">
+310
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+13
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -3194,6 +2695,36 @@ Arkansas
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+3026528
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+588039
+</td>
+<td style="text-align:right;">
+2438489
+</td>
+<td style="text-align:right;">
+2337745
+</td>
+<td style="text-align:right;">
+100392
+</td>
+<td style="text-align:right;">
+283
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+69
 </td>
 <td style="text-align:right;">
 0
@@ -3246,6 +2777,36 @@ California
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+8767418
+</td>
+<td style="text-align:right;">
+36
+</td>
+<td style="text-align:right;">
+6627787
+</td>
+<td style="text-align:right;">
+2139595
+</td>
+<td style="text-align:right;">
+2124543
+</td>
+<td style="text-align:right;">
+14778
+</td>
+<td style="text-align:right;">
+243
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+31
+</td>
+<td style="text-align:right;">
 322
 </td>
 <td style="text-align:right;">
@@ -3294,6 +2855,36 @@ Colorado
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+564900
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+212778
+</td>
+<td style="text-align:right;">
+352122
+</td>
+<td style="text-align:right;">
+350986
+</td>
+<td style="text-align:right;">
+1081
+</td>
+<td style="text-align:right;">
+47
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+8
 </td>
 <td style="text-align:right;">
 0
@@ -3346,6 +2937,36 @@ Connecticut
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+214535
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+52859
+</td>
+<td style="text-align:right;">
+161673
+</td>
+<td style="text-align:right;">
+161634
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
 12
 </td>
 <td style="text-align:right;">
@@ -3384,56 +3005,6 @@ Connecticut
 </tr>
 <tr>
 <td style="text-align:left;">
-DC
-</td>
-<td style="text-align:right;">
-643
-</td>
-<td style="text-align:left;">
-2011-01-08
-</td>
-<td style="text-align:left;">
-2023-04-29
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-1502
-</td>
-<td style="text-align:right;">
-9.987
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-10
-</td>
-<td style="text-align:right;">
-9.987
-</td>
-<td style="text-align:right;">
-0.148
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0
-</td>
-<td style="text-align:right;">
-0.148
-</td>
-</tr>
-<tr>
-<td style="text-align:left;">
 Delaware
 </td>
 <td style="text-align:right;">
@@ -3444,6 +3015,36 @@ Delaware
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+4854
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+705
+</td>
+<td style="text-align:right;">
+4149
+</td>
+<td style="text-align:right;">
+3505
+</td>
+<td style="text-align:right;">
+644
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -3484,6 +3085,86 @@ Delaware
 </tr>
 <tr>
 <td style="text-align:left;">
+District of Columbia
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:left;">
+2011-01-08
+</td>
+<td style="text-align:left;">
+2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+1502
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+150
+</td>
+<td style="text-align:right;">
+1352
+</td>
+<td style="text-align:right;">
+1350
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1502
+</td>
+<td style="text-align:right;">
+9.987
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+9.987
+</td>
+<td style="text-align:right;">
+0.148
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0.148
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
 Florida
 </td>
 <td style="text-align:right;">
@@ -3494,6 +3175,36 @@ Florida
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+1199120
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+385673
+</td>
+<td style="text-align:right;">
+813447
+</td>
+<td style="text-align:right;">
+813061
+</td>
+<td style="text-align:right;">
+280
+</td>
+<td style="text-align:right;">
+94
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+12
 </td>
 <td style="text-align:right;">
 0
@@ -3546,6 +3257,36 @@ Georgia
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+974576
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+453855
+</td>
+<td style="text-align:right;">
+520721
+</td>
+<td style="text-align:right;">
+519026
+</td>
+<td style="text-align:right;">
+1614
+</td>
+<td style="text-align:right;">
+75
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -3594,6 +3335,36 @@ Hawaii
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+27797
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3973
+</td>
+<td style="text-align:right;">
+23824
+</td>
+<td style="text-align:right;">
+23747
+</td>
+<td style="text-align:right;">
+76
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -3646,6 +3417,36 @@ Idaho
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+555629
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+148406
+</td>
+<td style="text-align:right;">
+407219
+</td>
+<td style="text-align:right;">
+385843
+</td>
+<td style="text-align:right;">
+21284
+</td>
+<td style="text-align:right;">
+78
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+14
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -3694,6 +3495,36 @@ Illinois
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+7582107
+</td>
+<td style="text-align:right;">
+38
+</td>
+<td style="text-align:right;">
+1290613
+</td>
+<td style="text-align:right;">
+6291456
+</td>
+<td style="text-align:right;">
+6241739
+</td>
+<td style="text-align:right;">
+48847
+</td>
+<td style="text-align:right;">
+760
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+109
 </td>
 <td style="text-align:right;">
 241
@@ -3746,6 +3577,36 @@ Indiana
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+2709842
+</td>
+<td style="text-align:right;">
+48
+</td>
+<td style="text-align:right;">
+307912
+</td>
+<td style="text-align:right;">
+2401882
+</td>
+<td style="text-align:right;">
+2388802
+</td>
+<td style="text-align:right;">
+12625
+</td>
+<td style="text-align:right;">
+365
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+89
+</td>
+<td style="text-align:right;">
 207
 </td>
 <td style="text-align:right;">
@@ -3794,6 +3655,36 @@ Iowa
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+387367
+</td>
+<td style="text-align:right;">
+7
+</td>
+<td style="text-align:right;">
+101899
+</td>
+<td style="text-align:right;">
+285461
+</td>
+<td style="text-align:right;">
+278808
+</td>
+<td style="text-align:right;">
+6614
+</td>
+<td style="text-align:right;">
+32
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+6
 </td>
 <td style="text-align:right;">
 22
@@ -3846,6 +3737,36 @@ Kansas
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+2182038
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+568314
+</td>
+<td style="text-align:right;">
+1613724
+</td>
+<td style="text-align:right;">
+1431336
+</td>
+<td style="text-align:right;">
+182370
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -3894,6 +3815,36 @@ Kentucky
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -3946,6 +3897,36 @@ Louisiana
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+223869
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+42316
+</td>
+<td style="text-align:right;">
+181549
+</td>
+<td style="text-align:right;">
+181466
+</td>
+<td style="text-align:right;">
+58
+</td>
+<td style="text-align:right;">
+23
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
 5
 </td>
 <td style="text-align:right;">
@@ -3994,6 +3975,36 @@ Maine
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+5371
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1165
+</td>
+<td style="text-align:right;">
+4206
+</td>
+<td style="text-align:right;">
+4204
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -4046,6 +4057,36 @@ Maryland
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+410382
+</td>
+<td style="text-align:right;">
+261
+</td>
+<td style="text-align:right;">
+198276
+</td>
+<td style="text-align:right;">
+211845
+</td>
+<td style="text-align:right;">
+211123
+</td>
+<td style="text-align:right;">
+438
+</td>
+<td style="text-align:right;">
+49
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+235
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4094,6 +4135,36 @@ Massachusetts
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+313653
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+85026
+</td>
+<td style="text-align:right;">
+228623
+</td>
+<td style="text-align:right;">
+228572
+</td>
+<td style="text-align:right;">
+33
+</td>
+<td style="text-align:right;">
+18
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 15
@@ -4146,6 +4217,36 @@ Michigan
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+85744
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+22296
+</td>
+<td style="text-align:right;">
+63448
+</td>
+<td style="text-align:right;">
+63293
+</td>
+<td style="text-align:right;">
+151
+</td>
+<td style="text-align:right;">
+4
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4194,6 +4295,36 @@ Minnesota
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+766033
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+100058
+</td>
+<td style="text-align:right;">
+665975
+</td>
+<td style="text-align:right;">
+665744
+</td>
+<td style="text-align:right;">
+154
+</td>
+<td style="text-align:right;">
+69
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+8
 </td>
 <td style="text-align:right;">
 0
@@ -4246,6 +4377,36 @@ Mississippi
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+13514
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2980
+</td>
+<td style="text-align:right;">
+10534
+</td>
+<td style="text-align:right;">
+9273
+</td>
+<td style="text-align:right;">
+1255
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4294,6 +4455,36 @@ Missouri
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+2351349
+</td>
+<td style="text-align:right;">
+25
+</td>
+<td style="text-align:right;">
+552394
+</td>
+<td style="text-align:right;">
+1798930
+</td>
+<td style="text-align:right;">
+1755520
+</td>
+<td style="text-align:right;">
+43062
+</td>
+<td style="text-align:right;">
+266
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+80
 </td>
 <td style="text-align:right;">
 0
@@ -4346,6 +4537,36 @@ Montana
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+432210
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+127628
+</td>
+<td style="text-align:right;">
+304581
+</td>
+<td style="text-align:right;">
+303478
+</td>
+<td style="text-align:right;">
+1067
+</td>
+<td style="text-align:right;">
+33
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4394,6 +4615,36 @@ Nebraska
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+77320
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+22516
+</td>
+<td style="text-align:right;">
+54804
+</td>
+<td style="text-align:right;">
+54140
+</td>
+<td style="text-align:right;">
+659
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+2
 </td>
 <td style="text-align:right;">
 0
@@ -4446,6 +4697,36 @@ Nevada
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+865430
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+581528
+</td>
+<td style="text-align:right;">
+283902
+</td>
+<td style="text-align:right;">
+280684
+</td>
+<td style="text-align:right;">
+3052
+</td>
+<td style="text-align:right;">
+135
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+30
+</td>
+<td style="text-align:right;">
 46
 </td>
 <td style="text-align:right;">
@@ -4494,6 +4775,36 @@ New Hampshire
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+957
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+153
+</td>
+<td style="text-align:right;">
+804
+</td>
+<td style="text-align:right;">
+722
+</td>
+<td style="text-align:right;">
+82
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -4546,6 +4857,36 @@ New Jersey
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+1597640
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+440989
+</td>
+<td style="text-align:right;">
+1156630
+</td>
+<td style="text-align:right;">
+1142299
+</td>
+<td style="text-align:right;">
+14209
+</td>
+<td style="text-align:right;">
+101
+</td>
+<td style="text-align:right;">
+1
+</td>
+<td style="text-align:right;">
+20
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4594,6 +4935,36 @@ New Mexico
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -4646,6 +5017,36 @@ New York
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+3060779
+</td>
+<td style="text-align:right;">
+24
+</td>
+<td style="text-align:right;">
+1444569
+</td>
+<td style="text-align:right;">
+1616186
+</td>
+<td style="text-align:right;">
+1614584
+</td>
+<td style="text-align:right;">
+1094
+</td>
+<td style="text-align:right;">
+423
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+85
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4694,6 +5095,36 @@ North Carolina
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+1405912
+</td>
+<td style="text-align:right;">
+8
+</td>
+<td style="text-align:right;">
+337443
+</td>
+<td style="text-align:right;">
+1068461
+</td>
+<td style="text-align:right;">
+1067908
+</td>
+<td style="text-align:right;">
+390
+</td>
+<td style="text-align:right;">
+133
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+30
 </td>
 <td style="text-align:right;">
 66
@@ -4746,6 +5177,36 @@ North Dakota
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4794,6 +5255,36 @@ Ohio
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+802163
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+242506
+</td>
+<td style="text-align:right;">
+559647
+</td>
+<td style="text-align:right;">
+559483
+</td>
+<td style="text-align:right;">
+99
+</td>
+<td style="text-align:right;">
+61
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
 </td>
 <td style="text-align:right;">
 0
@@ -4846,6 +5337,36 @@ Oklahoma
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+21
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+11
+</td>
+<td style="text-align:right;">
+11
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4894,6 +5415,36 @@ Oregon
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+680665
+</td>
+<td style="text-align:right;">
+2
+</td>
+<td style="text-align:right;">
+209020
+</td>
+<td style="text-align:right;">
+471643
+</td>
+<td style="text-align:right;">
+461632
+</td>
+<td style="text-align:right;">
+9919
+</td>
+<td style="text-align:right;">
+41
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+46
 </td>
 <td style="text-align:right;">
 0
@@ -4946,6 +5497,36 @@ Pennsylvania
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+3839688
+</td>
+<td style="text-align:right;">
+13
+</td>
+<td style="text-align:right;">
+501584
+</td>
+<td style="text-align:right;">
+3338091
+</td>
+<td style="text-align:right;">
+3336195
+</td>
+<td style="text-align:right;">
+1408
+</td>
+<td style="text-align:right;">
+366
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+122
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -4994,6 +5575,36 @@ Rhode Island
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+237781
+</td>
+<td style="text-align:right;">
+6
+</td>
+<td style="text-align:right;">
+19216
+</td>
+<td style="text-align:right;">
+218559
+</td>
+<td style="text-align:right;">
+217913
+</td>
+<td style="text-align:right;">
+630
+</td>
+<td style="text-align:right;">
+12
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+4
 </td>
 <td style="text-align:right;">
 0
@@ -5046,6 +5657,36 @@ South Carolina
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -5094,6 +5735,36 @@ South Dakota
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+129834
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+21296
+</td>
+<td style="text-align:right;">
+108538
+</td>
+<td style="text-align:right;">
+108327
+</td>
+<td style="text-align:right;">
+201
+</td>
+<td style="text-align:right;">
+10
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -5146,6 +5817,36 @@ Tennessee
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -5194,6 +5895,36 @@ Texas
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+18052966
+</td>
+<td style="text-align:right;">
+65
+</td>
+<td style="text-align:right;">
+4657537
+</td>
+<td style="text-align:right;">
+13395364
+</td>
+<td style="text-align:right;">
+13210761
+</td>
+<td style="text-align:right;">
+183927
+</td>
+<td style="text-align:right;">
+398
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+278
 </td>
 <td style="text-align:right;">
 269
@@ -5246,6 +5977,36 @@ Utah
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+237825
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+62765
+</td>
+<td style="text-align:right;">
+175060
+</td>
+<td style="text-align:right;">
+173976
+</td>
+<td style="text-align:right;">
+1036
+</td>
+<td style="text-align:right;">
+43
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -5294,6 +6055,36 @@ Vermont
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+58109
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+11045
+</td>
+<td style="text-align:right;">
+47061
+</td>
+<td style="text-align:right;">
+46859
+</td>
+<td style="text-align:right;">
+199
+</td>
+<td style="text-align:right;">
+3
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -5346,6 +6137,36 @@ Virginia
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -5394,6 +6215,36 @@ Washington
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+358657
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+84717
+</td>
+<td style="text-align:right;">
+273940
+</td>
+<td style="text-align:right;">
+273738
+</td>
+<td style="text-align:right;">
+175
+</td>
+<td style="text-align:right;">
+27
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
 </td>
 <td style="text-align:right;">
 0
@@ -5446,6 +6297,36 @@ West Virginia
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
 0
 </td>
 <td style="text-align:right;">
@@ -5494,6 +6375,36 @@ Wisconsin
 </td>
 <td style="text-align:left;">
 2023-04-29
+</td>
+<td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+254533
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+38071
+</td>
+<td style="text-align:right;">
+216462
+</td>
+<td style="text-align:right;">
+216098
+</td>
+<td style="text-align:right;">
+347
+</td>
+<td style="text-align:right;">
+16
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+1
 </td>
 <td style="text-align:right;">
 0
@@ -5546,6 +6457,36 @@ Wyoming
 2023-04-29
 </td>
 <td style="text-align:right;">
+643
+</td>
+<td style="text-align:right;">
+594965
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+162157
+</td>
+<td style="text-align:right;">
+432808
+</td>
+<td style="text-align:right;">
+431862
+</td>
+<td style="text-align:right;">
+886
+</td>
+<td style="text-align:right;">
+36
+</td>
+<td style="text-align:right;">
+0
+</td>
+<td style="text-align:right;">
+24
+</td>
+<td style="text-align:right;">
 1
 </td>
 <td style="text-align:right;">
@@ -5582,73 +6523,19 @@ Wyoming
 45.540
 </td>
 </tr>
-<tr>
-<td style="text-align:left;">
-<em>USTotal</em>
-</td>
-<td style="text-align:right;">
-643
-</td>
-<td style="text-align:left;">
-2011-01-08
-</td>
-<td style="text-align:left;">
-2023-04-29
-</td>
-<td style="text-align:right;">
-23718
-</td>
-<td style="text-align:right;">
-109418
-</td>
-<td style="text-align:right;">
-75044
-</td>
-<td style="text-align:right;">
-1686462
-</td>
-<td style="text-align:right;">
-8.509
-</td>
-<td style="text-align:right;">
-34
-</td>
-<td style="text-align:right;">
-30
-</td>
-<td style="text-align:right;">
-76.612
-</td>
-<td style="text-align:right;">
-0.044
-</td>
-<td style="text-align:right;">
-2
-</td>
-<td style="text-align:right;">
-1
-</td>
-<td style="text-align:right;">
-18.178
-</td>
-</tr>
 </tbody>
 </table>
 </div>
-</div>
-<div id="save-state-summary" class="section level2" number="8.4">
-<h2><span class="header-section-number">8.4</span> Save State
-Summary</h2>
-<pre class="r"><code>write_xlsx(weeklyByState, paste0(&quot;HAVV-State-Summary-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.xlsx&quot;))</code></pre>
+<pre class="r"><code>write_xlsx(weeklyByState, paste0(&quot;HAVV-History-State-Stats-&quot;, firstWeek, &quot;-thru-&quot;, lastWeek, &quot;.xlsx&quot;))</code></pre>
 </div>
 </div>
-<div id="epilog" class="section level1 tabset tabset-fade tabset-pills" number="9">
-<h1 class="tabset tabset-fade tabset-pills"><span class="header-section-number">9</span> Epilog</h1>
-<div id="section-1" class="section level2 active" number="9.1">
-<h2 class="active"><span class="header-section-number">9.1</span> </h2>
+<div id="epilog" class="section level1 tabset tabset-fade tabset-pills" number="6">
+<h1 class="tabset tabset-fade tabset-pills"><span class="header-section-number">6</span> Epilog</h1>
+<div id="section-1" class="section level2 active" number="6.1">
+<h2 class="active"><span class="header-section-number">6.1</span> </h2>
 </div>
-<div id="session-info" class="section level2" number="9.2">
-<h2><span class="header-section-number">9.2</span> Session Info</h2>
+<div id="session-info" class="section level2" number="6.2">
+<h2><span class="header-section-number">6.2</span> Session Info</h2>
 <pre class="r"><code>devtools::session_info()</code></pre>
 <pre><code>─ Session info ───────────────────────────────────────────────────────────────
  setting  value
@@ -5660,9 +6547,9 @@ Summary</h2>
  collate  English_United States.utf8
  ctype    English_United States.utf8
  tz       America/Chicago
- date     2026-06-07
+ date     2026-07-03
  pandoc   3.8.3 @ C:/Program Files/RStudio/resources/app/bin/quarto/bin/tools/ (via rmarkdown)
- quarto   1.3.340 @ C:\\PROGRA~1\\Quarto\\bin\\quarto.exe
+ quarto   1.9.37 @ C:\\PROGRA~1\\RStudio\\RESOUR~1\\app\\bin\\quarto\\bin\\quarto.exe
 
 ─ Packages ───────────────────────────────────────────────────────────────────
  package      * version date (UTC) lib source
@@ -5755,15 +6642,12 @@ Summary</h2>
 
 ──────────────────────────────────────────────────────────────────────────────</code></pre>
 </div>
-<p>Processing time: 329.8 secs</p>
-<p>2026-06-07 0011</p>
-</div>
-</div>
-</div>
+<p>Processing time: 5.4 secs</p>
+<p>2026-07-03 2315</p>
 </div>
 </div>
 
-<div id="rmd-source-code">LS0tDQp0aXRsZTogIkhlbHAgQW1lcmljYSBWb3RlIFZlcmlmaWNhdGlvbiAoSEFWVikgRGF0YSAtLSBIaXN0b3J5IEZpbGUgRmlyc3QgTG9vayINCmF1dGhvcjogIkVhcmwgRiBHbHlubjxicj48c21hbGw+d2F0Y2hkb2dsYWIuc3Vic3RhY2suY29tPC9zbWFsbD4iDQpkYXRlOiAiPHNtYWxsPmByIFN5cy5EYXRlKClgPC9zbWFsbD4iDQpvdXRwdXQ6DQogIGh0bWxfZG9jdW1lbnQ6DQogICAgY29kZV9kb3dubG9hZDogdHJ1ZQ0KICAgIHRoZW1lOiBjZXJ1bGVhbg0KICAgIHRvYzogeWVzDQogICAgdG9jX2RlcHRoOiAgMw0KICAgIHRvY19mbG9hdDoNCiAgICAgIGNvbGxhcHNlZDogIHllcw0KICAgICAgc21vb3RoX3Njcm9sbDogeWVzDQogICAgbnVtYmVyX3NlY3Rpb25zOiB5ZXMNCiAgICBjb2RlX2ZvbGRpbmc6ICBzaG93DQotLS0NCg0KYGBge3Igc2V0dXAsIGVjaG8gPSBGQUxTRX0NCiMgaHR0cDovL2Jpb3N0YXQubWMudmFuZGVyYmlsdC5lZHUvd2lraS9NYWluL0tuaXRySHRtbFRlbXBsYXRlDQpyZXF1aXJlKEhtaXNjKSAgICAjIHByb3ZpZGVzIGtuaXRyU2V0IGFuZCBvdGhlciBmdW5jdGlvbnMNCmtuaXRyU2V0KGxhbmcgPSAnbWFya2Rvd24nLCAgICMgSWYgdXNpbmcgYmxvZ2Rvd246IGtuaXRyU2V0KGxhbmc9J2Jsb2dkb3duJykNCiAgICAgICAgIGZpZy5hbGlnbiA9ICdsZWZ0JywNCiAgICAgICAgIHcgPSA2LjUsDQogICAgICAgICBoID0gNC41LA0KICAgICAgICAgY2FjaGUgPSBGQUxTRSkNCmBgYA0KDQpgciBoaWRpbmdUT0MoYnV0dG9uTGFiZWwgPSAiT3V0bGluZSIpYA0KDQpgYGB7ciBzdGFydFlvdXJFbmdpbmVzLCBpbmNsdWRlPUZBTFNFfQ0Ka25pdHI6Om9wdHNfY2h1bmskc2V0KA0KICBlY2hvID0gVFJVRSwNCiAgY29tbWVudCA9IE5BKQ0KDQp0aW1lLjEgPC0gU3lzLnRpbWUoKQ0KYGBgDQoNCiMgQmFja3N0YWdlIHsudGFic2V0IC50YWJzZXQtZmFkZSAudGFic2V0LXBpbGxzfQ0KDQojIyB7LmFjdGl2ZX0NCg0KIyMgUGFja2FnZXMNCg0KYGBge3IgUGFja2FnZXN9DQpsaWJyYXJ5KHRpZHl2ZXJzZSkNCmxpYnJhcnkobHVicmlkYXRlKSAgICMgZGF0ZSBmdW5jdGlvbnMNCmBgYA0KDQpEaXNwbGF5IGZvcm1hdHRpbmcNCg0KYGBge3IgRGlzcGxheX0NCmxpYnJhcnkoa2FibGVFeHRyYSkgICMga2FibGVfc3R5bGluZw0KYGBgDQoNCkkvTw0KDQpgYGB7ciBJT30NCmxpYnJhcnkocmVhZHhsKSAgICAgICMgcmVhZF94bHN4DQpsaWJyYXJ5KHJlYWRyKSAgICAgICAjIHdyaXRlX2Nzdg0KbGlicmFyeSh3cml0ZXhsKSAgICAgIyB3cml0ZV94bHN4DQpgYGANCg0KVXRpbGl0aWVzDQoNCmBgYHtyIFV0aWxpdGllc30NCmxpYnJhcnkodG9vbHMpICAgICAgICMgbWQ1c3VtDQpgYGANCg0KIyMgSGVscGVyIGZ1bmN0aW9ucw0KDQpgYGB7ciBIZWxwZXJzfQ0KU2hvdyA8LSBmdW5jdGlvbihkYXRhLCBjYXB0aW9uPSIiLCBiaWdNYXJrPSIiLA0KICAgICAgICAgICAgICAgICBoZWlnaHQgPSBOVUxMLCB3aWR0aCA9IE5VTEwsIC4uLikNCnsNCiAgZGF0YSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHw+DQogIGthYmxlKCJodG1sIiwgY2FwdGlvbj1jYXB0aW9uLA0KICAgICAgICBmb3JtYXQuYXJncz1saXN0KGJpZy5tYXJrPWJpZ01hcmspKSAgfD4NCiAga2FibGVfc3R5bGluZyhib290c3RyYXBfb3B0aW9ucz1jKCJzdHJpcGVkIiwgImJvcmRlcmVkIiwgImNvbmRlbnNlZCIpLA0KICAgICAgICAgICAgICAgIHBvc2l0aW9uPSJsZWZ0IiwNCiAgICAgICAgICAgICAgICBmdWxsX3dpZHRoPUZBTFNFLCAuLi4pICAgICAgIHw+DQogIHNjcm9sbF9ib3goaGVpZ2h0ID0gaGVpZ2h0LCB3aWR0aCA9IHdpZHRoKQ0KfQ0KYGBgDQoNCiMgQmFja2dyb3VuZA0KDQpTU0EgcmVvcmdhbml6ZWQgdGhlIEhBVlYgb25saW5lIHNpdGUgdG8gYmUgcGFydCBvZiBhICJTU0EgT3BlbiBEYXRBIFBvcnRhbCIgaW4gSnVuZSAyMDI2Lg0KDQpUaGlzIHNjcmlwdCBpcyBub3cgb25seSBuZWVkZWQgZm9yIHRoZSBoaXN0b3JpY2FsIGRhdGEsIEphbmF1YXJ5IDIwMTEgLSBBcHJpbCAyMDIzLg0KDQpbSGVscCBBbWVyaWNhIFZvdGUgVmVyaWZpY2F0aW9uIChIQVZWKSBUcmFuc2FjdGlvbnMgYnkgU3RhdGVdKGh0dHBzOi8vd3d3LnNzYS5nb3YvZGF0YS9IQVZWLmh0bWwpDQoNCiMjIFdoYXQgaXMgSEFWQT8NCg0KKlRoZSBIZWxwIEFtZXJpY2EgVm90ZSBBY3Qgb2YgMjAwMiwgUC5MLiAxMDctMjUyIChIQVZBKSByZXF1aXJlcyBTdGF0ZXMgdG8gdmVyaWZ5IHRoZSBpbmZvcm1hdGlvbiBvZiBuZXdseSByZWdpc3RlcmVkIHZvdGVycyBmb3IgRmVkZXJhbCBlbGVjdGlvbnMuIEVhY2ggU3RhdGUgbXVzdCBlc3RhYmxpc2ggYSBjb21wdXRlcml6ZWQgU3RhdGUtd2lkZSB2b3RlciByZWdpc3RyYXRpb24gbGlzdCBhbmQgdmVyaWZ5IG5ldyB2b3RlciBpbmZvcm1hdGlvbiB3aXRoIHRoZSBTdGF0ZeKAmXMgTW90b3IgVmVoaWNsZSBBZG1pbmlzdHJhdGlvbiAoTVZBKS4qDQoNCipUaGUgU3RhdGVzIGFyZSByZXF1aXJlZCB0byB2ZXJpZnkgdGhlIGRyaXZlcuKAmXMgbGljZW5zZSBudW1iZXIgYWdhaW5zdCB0aGUgc3RhdGUgTVZBIGRhdGFiYXNlLiAqKk9ubHkgaW4gc2l0dWF0aW9ucyB3aGVyZSBubyBkcml2ZXLigJlzIGxpY2Vuc2UgZXhpc3RzIHNob3VsZCB0aGUgc3RhdGVzIHZlcmlmeSB0aGUgbGFzdCBmb3VyIGRpZ2l0cyBvZiB0aGUgbmV3IHZvdGVyIHJlZ2lzdHJhbnTigJlzIFNvY2lhbCBTZWN1cml0eSBOdW1iZXIgKFNTTikqKi4qDQoNCiMjIFdoYXQgZG9lcyB0aGlzIGRhdGEgcmVwcmVzZW50Pw0KDQpUaGlzIGRhdGEgcmVwcmVzZW50cyB0aGUgcmVzdWx0cyBvZiB0aGUgNC1kaWdpdCBtYXRjaCBwZXJmb3JtZWQgdXNpbmcgb3VyIEhBVlYgc3lzdGVtLiBXZSBvcGVyYXRlIEhBVlYgYXMgcmVxdWlyZWQgYnkgSEFWQS4NCg0KTm90ZTogUGxlYXNlIGFkZHJlc3MgcXVlc3Rpb25zIGFib3V0IHRoZSB1c2Ugb2YgdGhlIHN5c3RlbSBieSBhbnkgcGFydGljdWxhciBzdGF0ZSB0byB0aGUgYXBwcm9wcmlhdGUgdm90ZXIgcmVnaXN0cmF0aW9uIG9mZmljaWFsIGluIHRoYXQgc3RhdGUuDQoNCiMjIFdoYXQgZG8gdGhlc2UgdGVybXMgbWVhbj8NCg0KVGhlIGZvbGxvd2luZyBsaXN0IGRlc2NyaWJlcyB0aGUgdHlwZXMgb2YgZGF0YSBpbiB0aGUgSEFWViBkYXRhc2V0Lg0KDQoxLiAqKlRvdGFsIFRyYW5zYWN0aW9ucyoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyBtYWRlIGR1cmluZyB0aGUgdGltZSBwZXJpb2QuDQoNCjIuICoqVW5wcm9jZXNzZWQgVHJhbnNhY3Rpb25zKio6IFRoZSB0b3RhbCBudW1iZXIgb2YgdmVyaWZpY2F0aW9uIHJlcXVlc3RzIHRoYXQgY291bGQgbm90IGJlIHByb2Nlc3NlZCBiZWNhdXNlIHRoZSBkYXRhIHNlbnQgdG8gdXMgd2FzIGludmFsaWQsIChlLmcuLCBtaXNzaW5nLCBub3QgZm9ybWF0dGVkIGNvcnJlY3RseSkuDQoNCjMuICoqVG90YWwgTm9uIE1hdGNoZXMqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgaXMgbm8gbWF0Y2ggaW4gb3VyIHJlY29yZHMgb24gdGhlIG5hbWUsIGxhc3QgZm91ciBkaWdpdHMgb2YgdGhlIFNTTiBvciBkYXRlIG9mIGJpcnRoLg0KDQo0LiAqKlRvdGFsIE1hdGNoZXMqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgaXMgYXQgbGVhc3Qgb25lIG1hdGNoIGluIG91ciByZWNvcmRzIG9uIHRoZSBuYW1lLCBsYXN0IGZvdXIgZGlnaXRzIG9mIHRoZSBTU04gYW5kIGRhdGUgb2YgYmlydGguDQoNCjUuICoqU2luZ2xlIE1hdGNoIEZvdW5kIC0gQWxpdmUqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgaXMgb25seSBvbmUgbWF0Y2ggaW4gb3VyIHJlY29yZHMgb24gbmFtZSwgbGFzdCBmb3VyIGRpZ2l0cyBvZiB0aGUgU1NOIGFuZCBkYXRlIG9mIGJpcnRoLCBhbmQgdGhlIG51bWJlciBob2xkZXIgaXMgYWxpdmUuDQoNCjYuICoqU2luZ2xlIE1hdGNoIEZvdW5kIC0gRGVjZWFzZWQqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgaXMgb25seSBvbmUgbWF0Y2ggaW4gb3VyIHJlY29yZHMgb24gbmFtZSwgZGF0ZSBvZiBiaXJ0aCwgYW5kIGxhc3QgZm91ciBkaWdpdHMgb2YgdGhlIFNTTiwgYW5kIHRoZSBudW1iZXIgaG9sZGVyIGlzIGRlY2Vhc2VkLg0KDQo3LiAqKk11bHRpcGxlIE1hdGNoZXMgRm91bmQgLSBBbGwgQWxpdmUqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgYXJlIG11bHRpcGxlIG1hdGNoZXMgb24gbmFtZSwgZGF0ZSBvZiBiaXJ0aCwgYW5kIGxhc3QgZm91ciBkaWdpdHMgb2YgdGhlIFNTTiwgYW5kIGVhY2ggbWF0Y2ggaW5kaWNhdGVzIHRoZSBudW1iZXIgaG9sZGVyIGlzIGFsaXZlLg0KDQo4LiAqKk11bHRpcGxlIE1hdGNoZXMgRm91bmQgLSBBbGwgRGVjZWFzZWQqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgYXJlIG11bHRpcGxlIG1hdGNoZXMgb24gbmFtZSwgZGF0ZSBvZiBiaXJ0aCwgYW5kIHRoZSBsYXN0IGZvdXIgZGlnaXRzIG9mIHRoZSBTU04sIGFuZCBlYWNoIG1hdGNoIGluZGljYXRlcyB0aGUgbnVtYmVyIGhvbGRlciBpcyBkZWNlYXNlZC4NCg0KOS4gKipNdWx0aXBsZSBNYXRjaGVzIEZvdW5kIC0gQXQgbGVhc3Qgb25lIGFsaXZlIGFuZCBhdCBsZWFzdCBvbmUgZGVjZWFzZWQqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgd2hlcmUgdGhlcmUgYXJlIG11bHRpcGxlIG1hdGNoZXMgb24gbmFtZSwgZGF0ZSBvZiBiaXJ0aCwgYW5kIHRoZSBsYXN0IGZvdXIgZGlnaXRzIG9mIHRoZSBTU04sIGFuZCBhdCBsZWFzdCBvbmUgb2YgdGhlIG51bWJlciBob2xkZXJzIGlzIGFsaXZlIGFuZCBhdCBsZWFzdCBvbmUgb2YgdGhlIG51bWJlciBob2xkZXJzIGlzIGRlY2Vhc2VkLg0KDQojIyBIQVZWIEhpc3RvcmljYWwgRmlsZQ0KDQpUaGlzIHNjcmlwdCBvbmx5IGRlYWxzIHdpdGggdGhlICJuZXciIGhpc3RvcnkgZmlsZSB3aXRoIGRhdGEgZnJvbSBKYW4uIDIwMTEgdGhyb3VnaCBBcHIuIDIwMjM6ICBgaGF2di13ZWVrbHktdXNhZ2UueGxzeCINCg0KUHJpb3IgdG8gYWJvdXQgQXByaWwgMjAyNSB0aGUgU1NBIHVwZGF0ZWQgdGhpcyBFeGNlbCBmaWxlIHdpdGggbmV3IHdlZWtseSBkYXRhLCBidXQgdGhlbiBzaWxlbnRseSBzdG9wcGVkIHVwZGF0aW5nIGl0LCB3aGljaCByZW5kZXJlZCB0aGlzIHNjcmlwdCB1c2VsZXNzLg0KDQpIQVZWIGRhdGEgaW4gbXVjaCBvZiAyMDI1IGFuZCBlYXJseSAyMDI2IHdhcyBkaWZmaWN1bHQgdG8gYWNjZXNzIHNpbmNlIEhUTUwgZmlsZXMgaGFkIHRvIGJlIHNjcmFwZWQgdG8gZ2V0IHRoZSBkYXRhLg0KDQpgYGB7cn0NCmJhc2VuYW1lIDwtICJoYXZ2LXdlZWtseS11c2FnZSINCmZpbGVuYW1lIDwtIHBhc3RlMChiYXNlbmFtZSwgIi54bHN4IikNCg0KZmlsZS5pbmZvKGZpbGVuYW1lKSB8PiBTaG93KGJpZ01hcmsgPSAiLCIpDQpgYGANCg0KYGBge3J9DQptZDVzdW0oZmlsZW5hbWUpICAjIFJlY29yZCBgbWQ1c3VtYCBzbyBmdXR1cmUgY2hhbmdlcyBjYW4gYmUgZGV0ZWN0ZWQNCmBgYA0KDQojIyBTaGVldHMgaW4gRXhjZWwgZmlsZQ0KDQpSZWFkIGxpc3Qgb2Ygc2hlZXQgbmFtZXMgaW4gRXhjZWwgZmlsZS4NCg0KQ3JlYXRlIHRpYmJsZSB0byByZWNvcmQgaW5mbyBhYm91dCBlYWNoIHNoZWV0Lg0KDQpgYGB7cn0NCnNoZWV0cyA8LQ0KICB0aWJibGUoDQogICAgICAgICAgIG5hbWUgPSBleGNlbF9zaGVldHMoZmlsZW5hbWUpLA0KICAgICAgICAgICByb3dzID0gMCwNCiAgICAgICAgICAgY29scyA9IDAsDQogICAgICAgICAgIGNvbHVtbk5hbWVNYXRjaCA9IEZBTFNFLA0KICAgICAgICAgICByb3dOYW1lTWF0Y2ggICAgPSBGQUxTRQ0KICAgICAgICApDQoNCmRpbShzaGVldHMpDQpgYGANCg0KRmlyc3QgYW5kIGxhc3Qgd2Vla3MgaW4gaGlzdG9yeSBmaWxlDQoNCmBgYHtyfQ0KZmlyc3RXZWVrIDwtIHNoZWV0cyRuYW1lW25yb3coc2hlZXRzKV0NCmxhc3RXZWVrIDwtIHNoZWV0cyRuYW1lWzFdDQoNCmMoZmlyc3RXZWVrLCBsYXN0V2VlaykNCmBgYA0KDQojIyBgc2hlZXRgIGNoZWNrcw0KDQpBcmUgYW55IHdlZWtzIG1pc3Npbmc/DQoNCmBgYHtyfQ0Kd2Vla3MgPC0NCiAgc2hlZXRzICAgICAgICAgICAgICAgICAgICAgICAgICAgICB8Pg0KICBmaWx0ZXIoc3RyX3N1YihuYW1lLCAxLCAxKSAhPSAidCIpIHw+ICAjIGlnbm9yZSAidG90YWwiIHNoZWV0cw0KICBwdWxsKG5hbWUpICAgICAgICAgICAgICAgICAgICAgICAgIHw+DQogIHltZCgpDQpgYGANCg0KTm8gbWlzc2luZyB3ZWVrcywgZXhjZXB0IG9uZSBwcm9ibGVtIHRvIGV4cGxvcmUuDQoNCmBgYHtyfQ0Kd2hpY2goaXMubmEoZGlmZih3ZWVrcykgPT0gZGF5cygtNykpKQ0KYGBgDQoNCmBgYHtyfQ0Kd2Vla3NbMjk0OjI5Nl0NCmBgYA0KDQpTb21lIHByb2JsZW0gd2l0aCB3ZWVrIDIwMTctMDktMDkgd2l0aCBOQSBoZXJlLg0KDQpEbyBhbGwgc2hlZXRzIHN0YXJ0IHdpdGggYSB5ZWFyIG51bWJlciBvciB3b3JkICJ0b3RhbCIuICANCg0KTm8uICBPbmUgb2RkYmFsbCBuYW1lLg0KDQpgYGB7cn0NCnRhYmxlKHN0cl9zdWIoc2hlZXRzJG5hbWUsIDEsIDQpKQ0KYGBgDQoNClByb2JsZW06ICBTaGVldCAiMDkwOTIwMTciIHNob3VsZCBiZSBuYW1lZCAiMjAxNy0wOS0wOSIsIHdoaWNoIGV4cGxhaW5zIG9ubHkgNTEgd2Vla3MgaW4gMjAxNy4NCg0KQmFzZWQgb24gYnJlYWtpbmcgYSB5ZWFyIGludG8gd2Vla3MsIG1vc3QgeWVhcnMgaGF2ZSA1MiB3ZWVrcywgYnV0IHNvbWV0aW1lcyB0aGVyZSBhcmUgNTMuDQoNCldoeSBkaWQnbnQgU1NBIGJyZWFrIHRoZSAiSGlzdG9yeSIgYnkgYSBzZXQgb2YgeWVhcnMsIGluc3RlYWQgb2YgbWlkLTIwMjM/DQoNCmBgYHtyfQ0Kc2hlZXRzJG5hbWUNCmBgYA0KDQojIExhc3Qgd2Vla2x5IHVwZGF0ZQ0KDQpMZXQncyBzdGFuZGFyZGl6ZSBvbiBjb2x1bW4gbmFtZXMgaW4gbGFzdCBzaGVldA0KDQojIyBSYXcgZGF0YQ0KDQpgYGB7cn0NCmxhc3RTaGVldCA8LQ0KICByZWFkX3hsc3goZmlsZW5hbWUsDQogICAgICAgICAgICBzaGVldCAgICAgPSBsYXN0V2VlaywNCiAgICAgICAgICAgIGNvbF9uYW1lcyA9IEZBTFNFLCAgICMgbmFtZXMgd3JhcHBlZCBvdmVyIDQgcm93cw0KICAgICAgICAgICAgY29sX3R5cGVzID0gInRleHQiKSAgIyBkb24ndCBndWVzcyB0eXBlcw0KDQpkaW0obGFzdFNoZWV0KQ0KYGBgDQoNCmBgYHtyfQ0Kd3JpdGVfeGxzeChsYXN0U2hlZXQsIHBhc3RlMCgiSEFWVi1MYXN0LVNoZWV0LSIsIGxhc3RXZWVrLCAiLnhsc3giKSkNCmBgYA0KDQojIyBTaGVldCBoZWFkZXIgd2l0aCBjb2x1bW4gbmFtZXMNCg0KQWxsIGRhdGEgZmlsZXMgc2hvdWxkIGhhdmUgZm91ciByb3dzIG9mIGNvbHVtbiBuYW1lcyBhbmQgb25lIHJvdyBvZiBkYXNoZXMNCg0KYGBge3J9DQpIRUFERVJfUk9XUyA8LSA1DQpgYGANCg0KYGBge3J9DQpsYXN0SGVhZGVyIDwtICAgaGVhZChsYXN0U2hlZXQsIEhFQURFUl9ST1dTKQ0KbGFzdEhlYWRlcltpcy5uYShsYXN0SGVhZGVyKV0gPC0gIi0iICAgICAgIyBSZXBsYWNlIE5BcyB3aXRoICItIg0KDQpsYXN0SGVhZGVyIHw+IFNob3coKQ0KYGBgDQoNCiMjIENvbHVtbiBuYW1lcw0KDQpDb21iaW5lIGZpcnN0IGZvdXIgcm93cyBvZiBoZWFkZXIgYXMgY29sdW1uIG5hbWUNCg0KVXNlIHRoZXNlIGhlYWRlcnMgYXMgIm5vcm0iIGZvciBhbGwgc2hlZXRzDQoNCmBgYHtyfQ0Kc21hc2ggPC0gZnVuY3Rpb24oaGVhZGVyLCBpbmRleCkNCnsNCiAgcHVsbChoZWFkZXIsIGluZGV4KSB8PiBzdHJfZmxhdHRlbihjb2xsYXBzZSA9ICJ8IikNCn0NCmBgYA0KDQpBcHBseSB0byBhbGwgMTAgY29sdW1ucw0KDQpgYGB7cn0NCmxhc3RDb2x1bW5OYW1lcyA8LSAxOjEwIHw+IG1hcF9jaHIoXCh4KSBzbWFzaChsYXN0SGVhZGVyLCB4KSkNCmxhc3RDb2x1bW5OYW1lcw0KYGBgDQoNCiMjIFJvd3MgbmFtZXMNCg0KQXJlIHN0YXRlIG5hbWVzIGluIHRoZSBzYW1lIG9yZGVyIGluIGFsbCBzaGVldHM/DQoNCmBgYHtyfQ0KbGFzdFJvd05hbWVzIDwtIGxhc3RTaGVldCB8PiBwdWxsKGAuLi4xYCkNCmxhc3RSb3dOYW1lc1tpcy5uYShsYXN0Um93TmFtZXMpXSA8LSAiLSINCg0KbGFzdFJvd05hbWVzDQpgYGANCg0KTm90ZTogIGVhcmx5IHNoZWV0cyBgMjAxMS0wMS0xNWAgdGhyb3VnaCBgMjAxMS0wMy0xMmAgdXNlZCB0aGUgcGx1cmFsIGBUb3RhbHNgIGluc3RlYWQuDQoNClRoZSBvbGRlciBmb3JtIHdpbGwgYmUgcmVwbGFjZWQgd2l0aCB0aGUgcmVjZW50IGZvcm0gYmVsb3cgd2hlbiB0aGUgc2hlZXRzIGFyZSBjb21iaW5lZC4NCg0KIyBWYWxpZGF0aW9uIGNoZWNrcw0KDQojIyBEaW1lbnNpb25zDQoNCkRvIGFsbCBzaGVldHMgaGF2ZSB0aGUgc2FtZSBkaW1lbnNpb25zPyAgU2FtZSBudW1iZXIgb2Ygcm93cyBhbmQgY29sdW1ucz8NCg0KTGV0J3MgdXNlIGBsYXN0U2hlZXRgIGFzIHRoZSAibm9ybSIuDQoNClNlZSBbU3VwcHJlc3MgbWVzc2FnZSBvZiBuZXcgbmFtZXNdKGh0dHBzOi8vZ2l0aHViLmNvbS90aWR5dmVyc2UvdGliYmxlL2lzc3Vlcy8xNTQ5KSBmb3IgaW5mbyBhYm91dCBgLm5hbWVfcmVwYWlyYC4NCg0KVXNlIGBmb3JgIGxvb3AgaGVyZSBpbiBjYXNlIHRoZXJlIGFyZSBwcm9ibGVtcyB0byBleHBsb3JlLg0KDQpgYGB7cn0NCmZvciAoaSBpbiAxOm5yb3coc2hlZXRzKSkNCnsNCiAgaGF2diA8LSByZWFkX3hsc3goZmlsZW5hbWUsDQogICAgICAgICAgICAgICAgICAgIHNoZWV0ICAgICAgICA9IHNoZWV0cyRuYW1lW2ldLA0KICAgICAgICAgICAgICAgICAgICBjb2xfbmFtZXMgICAgPSBGQUxTRSwNCiAgICAgICAgICAgICAgICAgICAgLm5hbWVfcmVwYWlyID0gInVuaXF1ZV9xdWlldCIsDQogICAgICAgICAgICAgICAgICAgIGNvbF90eXBlcyAgICA9ICJ0ZXh0IikgICMgZG9uJ3QgZ3Vlc3MgdHlwZXMNCiAgc2hlZXRzJHJvd3NbaV0gPC0gbnJvdyhoYXZ2KQ0KICBzaGVldHMkY29sc1tpXSA8LSBuY29sKGhhdnYpDQoNCiAgIyBTaG93IG9ubHkgbmFtZXMgb2YgcHJvYmxlbSBzaGVldHMNCiAgaWYgKG5yb3coaGF2dikgIT0gbnJvdyhsYXN0U2hlZXQpICB8DQogICAgICBuY29sKGhhdnYpICE9IG5jb2wobGFzdFNoZWV0KSAgfA0KICAgICAgc3RyX3N1YihzaGVldHMkbmFtZVtpXSwgMSwgMSkgPT0gIjAiKSAgIyBvbmUgb2RkYmFsbCBuYW1lDQogIHsNCiAgICBjYXQoaSwgc2hlZXRzJG5hbWVbaV0sIG5yb3coaGF2diksIG5jb2woaGF2diksICJcbiIpDQoNCiAgICB3cml0ZV94bHN4KGhhdnYsIHBhc3RlMCgiUHJvYmxlbS1IQVZWLVNoZWV0LSIsIHNoZWV0cyRuYW1lW2ldLCAiLnhsc3giKSkNCiAgfQ0KfQ0KYGBgDQoNClJldmlldyBvZiBwcm9ibGVtIHNoZWV0czoNCg0KKiBgMDkwOTIwMTdgIGhhcyB0aGUgd3JvbmcgZGF0ZSBmb3JtYXQuICBTaG91bGQgYmU6ICBgMjAxNy0wOS0wOWANCg0KKiBgMjAxNC0wMS0wNGAgaGFzIDEzIGV4dHJhICJibGFuayIgcm93cyBhZnRlciB0aGUgVG90YWwgcm93LCBmb2xsb3dlZCBieSBhIHJvdyBvZiBudW1iZXJzIHdpdGhvdXQgYW55IGV4cGxhbmF0aW9uLiAgV2hhdCBhcmUgdGhlc2UgbnVtYmVycz8NCg0KYDI3NzUyICAwICAxODUyMiAgOTIzMCAgOTA4MSAgMTQ3ICAyICAwICAwYA0KDQoqIGAyMDEzLTA5LTA3YCB0aHJvdWdoIGAyMDEzLTA3LTI3YCBoYXZlIDE2LDAwMCsgZXh0cmEgImJsYW5rIiBjb2x1bW5zDQoNClRoZSBzaGVldHMgd2l0aCAxNjEzOCBjb2x1bW5zIGNvdWxkIGJlIGEgcHJvYmxlbSwgYnV0IHRoZSBleHRyYSBjb2x1bW5zIGNhbiBiZSBpZ25vcmVkLg0KDQojIyBDb2x1bW4gYW5kIHJvdyBuYW1lcw0KDQpEbyBzaGVldHMgYWxsIGhhdmUgc2FtZSA1LWxpbmUgY29sdW1uIG5hbWVzPyAgW1llcywgZXhjZXB0IGZvciBvbmVdDQoNCkRvIHNoZWV0cyBhbGwgaGF2ZSBzYW1lIHN0YXRlIHJvdyBuYW1lcyBpbiB0aGUgc2FtZSBvcmRlcj8gIFtOb3QgaW4gcGFzdCB5ZWFyczsgbWlnaHQgYmUgT0s/XQ0KDQpBZ2FpbiwgdXNlIGBsYXN0U2hlZXRgIGFzIHRoZSBub3JtLg0KDQpMb29rIGF0IGhlYWRlcnMsIGxvb2sgYXQgZmlyc3QgY29sdW1uLCBpbiBhbGwgc2hlZXRzLg0KDQpVc2UgYGZvcmAgbG9vcCBoZXJlIGluIGNhc2UgdGhlcmUgYXJlIHByb2JsZW1zIHRvIGV4cGxvcmUuDQoNCmBgYHtyfQ0KZm9yIChpIGluIDE6bnJvdyhzaGVldHMpKQ0Kew0KICBoYXZ2IDwtIHJlYWRfeGxzeChmaWxlbmFtZSwNCiAgICAgICAgICAgICAgICAgICAgc2hlZXQgICAgICAgID0gc2hlZXRzJG5hbWVbaV0sDQogICAgICAgICAgICAgICAgICAgIGNvbF9uYW1lcyAgICA9IEZBTFNFLA0KICAgICAgICAgICAgICAgICAgICAubmFtZV9yZXBhaXIgPSAidW5pcXVlX3F1aWV0IiwNCiAgICAgICAgICAgICAgICAgICAgY29sX3R5cGVzICAgID0gInRleHQiKSAgIyBkb24ndCBndWVzcyB0eXBlcw0KDQogIGhlYWRlciA8LSBoZWFkKGhhdnYsIEhFQURFUl9ST1dTKQ0KICBoZWFkZXJbaXMubmEoaGVhZGVyKV0gPC0gIi0iDQogIGNvbHVtbk5hbWVzIDwtIDE6MTAgfD4gbWFwX2NocihcKHgpIHNtYXNoKGhlYWRlciwgeCkpDQoNCiAgIyBTaG93IG9ubHkgY29sdW1uIG5hbWVzIG9mIHByb2JsZW0gc2hlZXRzDQogIGlmICghYWxsKGNvbHVtbk5hbWVzID09IGxhc3RDb2x1bW5OYW1lcykpDQogIHsNCiAgICBjYXQoaSwgc2hlZXRzJG5hbWVbaV0sICJDb2x1bW4gbmFtZXMgbWlzbWF0Y2hcbiIpDQogICAgY2F0KGNvbHVtbk5hbWVzLCAiXG4iKQ0KDQogICAgd3JpdGVfeGxzeChoYXZ2LCBwYXN0ZTAoIlByb2JsZW0tSEFWVi1TaGVldC1Db2x1bW4tTmFtZXMtIiwgc2hlZXRzJG5hbWVbaV0sICIueGxzeCIpKQ0KDQogIH0gZWxzZSB7DQogICAgIHNoZWV0cyRjb2x1bW5OYW1lTWF0Y2hbaV0gPC0gVFJVRQ0KICB9DQoNCiAgcm93TmFtZXMgPC0gaGF2diB8PiBwdWxsKGAuLi4xYCkNCiAgcm93TmFtZXNbaXMubmEocm93TmFtZXMpXSA8LSAiLSINCg0KICAjIFRvbyBtYW55IHRvIHNob3cgaGVyZSwgc28gcmVjb3JkIG9ubHkgaW4gU2hlZXRzLVN1bW1hcnkNCiAgaWYgKGFsbChyb3dOYW1lcyA9PSBsYXN0Um93TmFtZXMpKQ0KICB7DQogICAgIHNoZWV0cyRyb3dOYW1lTWF0Y2hbaV0gPC0gVFJVRQ0KICB9DQp9DQpgYGANCg0KUmV2aWV3IG9mIHByb2JsZW0gc2hlZXQ6DQoNClNoZWV0IGAyMDEyLTA4LTE4YCBoYXMgYSBibGFuayByb3cgNSBpbnN0ZWFkIG9mIGEgcm93IG9mIGRhc2hlcyB1bmRlciB0aGUgY29sdW1uIG5hbWVzLiAgT0sgdG8gaWdub3JlLg0KDQojIyBTaGVldCBTdW1tYXJ5DQoNCmBgYHtyfQ0Kd3JpdGVfeGxzeChzaGVldHMsIHBhc3RlMCgiSEFWVi1TaGVldHMtQ2hlY2stU3VtbWFyeS0iLGZpcnN0V2VlaywgIi10by0iLCBsYXN0V2VlaywgIi54bHN4IikpDQpgYGANCg0KIyBDb21iaW5lIGFsbCBzaGVldHMNCg0KQW5hbHlzaXMgb2YgdGltZSBzZXJpZXMgYnkgc3RhdGUgaXMgcXVpdGUgZGlmZmljdWx0IHdoZW4gRXhjZWwgc2hlZXRzIGFyZSBieSB3ZWVrLg0KDQpMZXQncyBjb21iaW5lIGFsbCBzaGVldHMgaW50byBzaW5nbGUgdGFibGUgdG8gbWFrZSBhbmFseXNpcyBlYXNpZXIuDQoNCiMjIEhlbHBlciBmdW5jdGlvbg0KDQpGdW5jdGlvbiB0byByZWFkIGFuZCBwcmVwYXJlIHNoZWV0IHRvIGJlIGNvbWJpbmVkIHdpdGggYWxsIG90aGVycw0KDQpGaXggcHJvYmxlbXMgd2l0aCB0b28gbWFueSBjb2x1bW5zIG9yIHJvd3MgaW4gc29tZSBzaGVldHM6DQoNCiogVXNlIGByYW5nZWAgd2hlbiByZWFkaW5nIGEgc2hlZXQgdG8gYXZvaWQgcHJvYmxlbXMgd2l0aCB0aGUgNiBzaGVldHMgd2l0aCA+MTYsMDAwIGNvbHVtbnMsIGFuZCByYmluZGluZyB0aGUgcmVzdWx0cy4NCg0KKiBVc2UgYGhlYWRgIHRvIGxpbWl0IGVhY2ggd2Vla2x5IGZpbGUgdG8gNTcgLSA1ID0gNTIgcm93cy4gKDUgaGVhZGVyIHJvd3MgYWxlYWR5IHJlbW92ZWQpLiAgVGhpcyBmaXhlcyBpc3N1ZSB3aXRoIDIwMTQtMDEtMDQgaGF2aW5nICAxMyBleHRyYSDigJxibGFua+KAnSByb3dzIGFuZCBhbiBleHRyYSBkYXRhIHJvdy4NCg0KYGBge3J9DQpyZWFkX2hhdnZfc2hlZXQgPC0gZnVuY3Rpb24oZmlsZW5hbWUsIHNoZWV0bmFtZSkNCnsNCiAgaGF2diA8LQ0KICAgIHJlYWRfeGxzeChmaWxlbmFtZSwNCiAgICAgICAgICAgICAgc2hlZXQgICAgID0gc2hlZXRuYW1lLA0KICAgICAgICAgICAgICBjb2xfbmFtZXMgPSBGQUxTRSwNCiAgICAgICAgICAgICAgcmFuZ2UgICAgID0gY2VsbF9jb2xzKCJBOkoiKSwgICAgICAgICMgYXZvaWQgcHJvYmxlbXMgd2l0aCBzaGVldHMgd2l0aCA+IDE2LDAwMCBjb2x1bW5zDQogICAgICAgICAgICAgIC5uYW1lX3JlcGFpciA9ICJ1bmlxdWVfcXVpZXQiKSB8Pg0KICAgIG11dGF0ZSggYFdlZWsgRW5kIERhdGVgID0gc2hlZXRuYW1lKSAgICAgfD4gICAgIyBEYXRlIG9mIHRoZSBFeGNlbCB0YWINCiAgICByZWxvY2F0ZSggYFdlZWsgRW5kIERhdGVgKSAgICAgICAgICAgICAgIHw+DQogICAgdGFpbCgtSEVBREVSX1JPV1MpICAgICAgICAgICAgICAgICAgICAgICB8PiAgICAjIGlnbm9yZSBtdWx0aS1yb3cgY29sdW1uIG5hbWVzICg1NyAtPiA1MiByb3dzKQ0KICAgIGhlYWQoNTIpICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfD4gICAgIyBmaXggcHJvYmxlbSB3aXRoIGV4dHJhIHJvd3MgaW4gd2VlayBgMjAxNC0wMS0wNGANCiAgICByZW5hbWUoDQogICAgICAgICAgICBgU3RhdGUgTmFtZWAgICAgICAgICAgICAgID0gYC4uLjFgLCAgICAjIFN0YW5kYXJkaXplIGFsbCB0aGUgbXVsdGktcm93IGNvbHVtbiBuYW1lcw0KICAgICAgICAgICAgYFRvdGFsIFRyYW5zYWN0aW9uc2AgICAgICA9IGAuLi4yYCwgICAgIyAgIHVzaW5nIEhBVlYgbmFtZXMgaW50cm9kdWNlZCBpbiBKdW5lIDIwMjYNCiAgICAgICAgICAgIFVucHJvY2Vzc2VkICAgICAgICAgICAgICAgPSBgLi4uM2AsDQogICAgICAgICAgICBgTm8gTWF0Y2hgICAgICAgICAgICAgICAgID0gYC4uLjRgLA0KICAgICAgICAgICAgTWF0Y2hlZCAgICAgICAgICAgICAgICAgICA9IGAuLi41YCwNCiAgICAgICAgICAgIGBTaW5nbGUgQWxpdmUgTWF0Y2hgICAgICAgPSBgLi4uNmAsDQogICAgICAgICAgICBgU2luZ2xlIERlY2Vhc2VkIE1hdGNoYCAgID0gYC4uLjdgLA0KICAgICAgICAgICAgYE11bHRpcGxlIEFsaXZlIE1hdGNoYCAgICA9IGAuLi44YCwNCiAgICAgICAgICAgIGBNdWx0aXBsZSBEZWNlYXNlZCBNYXRjaGAgPSBgLi4uOWAsDQogICAgICAgICAgICBgTXVsdGlwbGUgTWl4ZWQgTWF0Y2hgICAgID0gYC4uLjEwYA0KICAgICAgICAgICkNCn0NCg0KYGBgDQoNCldpdGggYWxsIGNoZWNrcyBhYm92ZSwgT0sgdG8gdXNlIHB1cnJyJ3MgYG1hcF9kZnJgIHRvIHJlYWQgYWxsIHNoZWV0cyBpbnRvIGEgc2luZ2xlIHRpYmJsZS4NCg0KYG1hcF9kZnJgIGNyZWF0ZXMgZGF0YSBmcmFtZSBhbmQgcmJpbmRzIGFsbCByb3dzLg0KDQpgYGB7cn0NCmhhdnZBbGwgPC0NCiAgc2hlZXRzJG5hbWUgfD4NCiAgbWFwX2RmcihcKHgpIHJlYWRfaGF2dl9zaGVldChmaWxlbmFtZSwgeCkpDQoNCmRpbShoYXZ2QWxsKQ0KYGBgDQoNCiMgQ2xlYW51cA0KDQojIyBTdGFuZGFyZGl6ZSBjYXBpdGFsaXphdGlvbiBvZiBzdGF0ZXMvdGVycml0b3JpZXMNCg0KYGBge3J9DQpoYXZ2QWxsIDwtDQogIGhhdnZBbGwgICB8Pg0KICBtdXRhdGUoYFN0YXRlIE5hbWVgID0gc3RyX3RvX3RpdGxlKGBTdGF0ZSBOYW1lYCkpDQpgYGANCg0KU2hvcnRlbiBgRGlzdHJpY3Qgb2YgQ29sdW1iaWFgIHRvIERDDQoNCmBgYHtyfQ0KaGF2dkFsbCRgU3RhdGUgTmFtZWBbIGhhdnZBbGwkYFN0YXRlIE5hbWVgID09ICJEaXN0cmljdCBPZiBDb2x1bWJpYSIgXSA8LSAiREMiDQpgYGANCg0KRml4IGBOZWJyYXNrc2AgaW4gYDIwMTYtMDgtMjdgIGZpbGluZw0KDQpgYGB7cn0NCmhhdnZBbGwgfD4gZmlsdGVyKGBTdGF0ZSBOYW1lYCA9PSAiTmVicmFza3MiKSB8PiBTaG93KCkNCmBgYA0KDQpgYGB7cn0NCmhhdnZBbGwkYFN0YXRlIE5hbWVgW2hhdnZBbGwkYFN0YXRlIE5hbWVgID09ICJOZWJyYXNrcyJdIDwtICJOZWJyYXNrYSINCmBgYA0KDQpgYGB7cn0NCnRhYmxlKGhhdnZBbGwkYFN0YXRlIE5hbWVgKQ0KYGBgDQoNCk5vdGUgQWxhYmFtYSBhcHBlYXJzIHRvIGJlIG1pc3Npbmcgb25lIHJlY29yZCBjb21wYXJlZCB0byBvdGhlciBzdGF0ZXMuICBOb3RlICJUb3RhbCIgYW5kICJUb3RhbHMiIGZvciBVUyBUb3RhbHMuDQoNCiMjIEZpeCBwcm9ibGVtIHNoZWV0IG5hbWUgZm9yIHdlZWsgb2YgYDA5MDkyMDE3YA0KDQpzaGVldCBgMDkwOTIwMTdgIHNob3VsZCBoZSBgMjAxNy0wOS0wOWAgdG8gYmUgY29uc2lzdGVudCB3aXRoIG90aGVyIHNoZWV0cw0KDQpgYGB7cn0NCnByb2JsZW1Sb3dzIDwtIGhhdnZBbGwkYFdlZWsgRW5kIERhdGVgID09ICIwOTA5MjAxNyINCmhhdnZBbGwkYFdlZWsgRW5kIERhdGVgW3Byb2JsZW1Sb3dzXSA8LSAiMjAxNy0wOS0wOSINCnN1bShwcm9ibGVtUm93cykNCmBgYA0KDQoiU3RhdGVzIiBwZXIgd2Vla2x5IHJlcG9ydCBhbGwgaGF2ZSA1MiByZWNvcmRzDQoNCmBgYHtyfQ0KYWxsKCB0YWJsZShoYXZ2QWxsJGBXZWVrIEVuZCBEYXRlYCkgID09IDUyICkNCmBgYA0KDQojIyBDb252ZXJ0IGNoYXJhY3RlciBmaWVsZHMgdG8gbnVtZXJpYw0KDQpBbGwgSEFWViBudW1iZXJzIGZyb20gRXhjZWwgd2VyZSByZWFkIGFzIGNoYXJhY3RlcnMuIExldCdzIGZpeCB0aGF0Lg0KDQpSJ3Mgc3ludGF4IHRvIGlkZW50aWZ5IGFuIGFub255bW91cyBmdW5jdGlvbiBoZXJlIChhcy5udW1lcmljKSBpcyBhIGJpdCBvYnR1c2UuDQoNCmBgYHtyfQ0KaGF2dkFsbCA8LQ0KICBoYXZ2QWxsIHw+DQogIG11dGF0ZSgNCiAgICAgICAgICBhY3Jvc3MoMzpsYXN0X2NvbCgpLCB+IGFzLm51bWVyaWMoLikpDQogICAgICAgICkNCmBgYA0KDQojIyBBZGQgbmV3IHZhbHVlcw0KDQoqIEFuYWx5c2lzIHBlcmNlbnRhZ2VzOiAgYFBlcmNlbnQgTm8gTWF0Y2hgLCBgUGVyY2VudCBNYXRjaCBEZWNlYXNlZGANCg0KRGF0ZSB2YWx1ZXM6ICAgYERhdGVgLCBgWWVhcmANCg0KVGhlc2UgdmFsdWVzIG1heSBiZSBoZWxwZnVsIGluIGZpbHRlcmluZyBvciBjcmVhdGluZyBwbG90cy4NCg0KRXh0cmFjdCB5ZWFyIGZyb20gYFdlZWsgRW5kIERhdGVgIHdoaWNoIGlzIGVpdGhlciBhIGRhdGUgWVlZWS1NTS1ERCBvciB0b3RhbHMtWVlZWQ0KDQpgYGB7cn0NCmhhdnZBbGwgPC0NCiAgaGF2dkFsbCAgfD4NCiAgbXV0YXRlKA0KICAgICAgICAgYFBlcmNlbnQgTm8gTWF0Y2hgICAgICAgID0gcm91bmQoMTAwICogYE5vIE1hdGNoYCAvIGBUb3RhbCBUcmFuc2FjdGlvbnNgLCAzKSwNCg0KICAgICAgICAgIyBpZ25vcmUgYE11bHRpcGxlIE1peGVkIE1hdGNoYCBzaW5jZSBpdCdzIGFtYmlndW91cyBhbmQgcmFyZWx5IHNwZWNpZmllZA0KICAgICAgICAgYFBlcmNlbnQgTWF0Y2ggRGVjZWFzZWRgID0gcm91bmQoMTAwICogKGBTaW5nbGUgRGVjZWFzZWQgTWF0Y2hgICsNCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBgTXVsdGlwbGUgRGVjZWFzZWQgTWF0Y2hgKSAvIE1hdGNoZWQsIDMpLA0KDQogICAgICAgICBEYXRlID0geW1kKGBXZWVrIEVuZCBEYXRlYCksICAgICMgd2lsbCBjcmVhdGUgd2FybmluZ3MgZm9yIGZhaWxlZCBjb252ZXJzaW9ucyAoaWdub3JlKQ0KICAgICAgICAgWWVhciA9IGNhc2Vfd2hlbigNCiAgICAgICAgICAgICAgICAgICAgICAgICAgIHN0cl9zdWIoYFdlZWsgRW5kIERhdGVgLCAxLCA2KSA9PSAidG90YWxzIiAgfiBzdHJfc3ViKGBXZWVrIEVuZCBEYXRlYCwgLTQpLCAgICMgbGFzdCA0DQogICAgICAgICAgICAgICAgICAgICAgICAgICBUUlVFICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH4gc3RyX3N1YihgV2VlayBFbmQgRGF0ZWAsIDEsIDQpICAjIGZpcnN0IDQNCiAgICAgICAgICAgICAgICAgICAgICAgICApLA0KICAgICAgICAgWWVhciA9IGFzLm51bWVyaWMoWWVhcikNCiAgICAgICAgKQ0KYGBgDQoNCklnbm9yZSBwYXJzZSBmYWlsdXJlIGhlcmUsIHNpbmNlIGl0J3MgZnJvbSBhIHRvdGFsIGxpbmUuDQogICAgIA0KIyMgRml4IGBUT1RBTFNgDQoNCkNoYW5nZSAiVG90YWwiIGFuZCAiVG90YWxzIiB0byAiVVNUb3RhbCIgaW4gYFN0YXRlIE5hbWVgIGluIHNvbWUgdmVyeSBlYXJseSBzaGVldHMNCg0KYGBge3J9DQpmaXhUb3RhbCA8LSB3aGljaChoYXZ2QWxsJGBTdGF0ZSBOYW1lYCAlaW4lIGMoIlRvdGFsIiwgIlRvdGFscyIpKSAgIyAic3RhbmRhcmRpemVkIiBhYm92ZQ0KYGBgDQoNCmBgYHtyfQ0KaGF2dkFsbCRgU3RhdGUgTmFtZWBbZml4VG90YWxdIDwtICJfVVNUb3RhbF8iDQoNCnRhYmxlKGhhdnZBbGwkYFN0YXRlIE5hbWVgKQ0KYGBgDQoNCiMgQ3JlYXRlIEV4Y2VsIGFuZCBDU1YgdmVyc2lvbnMgb2YgY29tYmluZWQgZGF0YQ0KDQpgYGB7cn0NCndyaXRlX3hsc3goaGF2dkFsbCwgcGFzdGUwKCJIQVZWLSIsIGZpcnN0V2VlaywgIi10aHJ1LSIsIGxhc3RXZWVrLCAiLnhsc3giKSkNCndyaXRlX2NzdiAoaGF2dkFsbCwgcGFzdGUwKCJIQVZWLSIsIGZpcnN0V2VlaywgIi10aHJ1LSIsIGxhc3RXZWVrLCAiLmNzdiIpKQ0KDQpucm93KGhhdnZBbGwpDQpgYGANCg0KIyBTdGF0ZSBzdW1tYXJ5DQoNCmBgYHtyfQ0KU1RBVEVfRk9MREVSIDwtICJTdGF0ZSINCmlmICghZGlyLmV4aXN0cyhTVEFURV9GT0xERVIpKQ0Kew0KICBkaXIuY3JlYXRlKFNUQVRFX0ZPTERFUikNCn0NCmBgYA0KDQojIyBTb3J0IGJ5IHN0YXRlLCBZZWFyLCBEYXRlLg0KDQpZZWFybHkgc3RhdGUgdG90YWxzIGFyZSBsYXN0IGVudHJ5IGZvciB5ZWFyLiAgDQoNClN0YXRlIHRvdGFscyBhcmUgbm90IHByZXNlbnQgZm9yIHBhcnRpYWwgeWVhciAyMDIzOiAgbm8gInRvdGFscy0yMDIzIiByb3cuDQoNCmBfVVNUb3RhbF9gIHRyZWF0ZWQgbGlrZSBhIHN0YXRlIGZvciBuYXRpb25hbCB0b3RhbHMNCg0KYGBge3J9DQpoYXZ2QWxsIDwtDQogIGhhdnZBbGwgIHw+DQogIGFycmFuZ2UoYFN0YXRlIE5hbWVgLCBZZWFyLCBEYXRlKQ0KDQpkaW0oaGF2dkFsbCkNCmBgYA0KDQpgYGB7cn0NCndyaXRlX3hsc3goaGF2dkFsbCwgcGFzdGUwKCJIQVZWLWJ5LVN0YXRlLSIsIGZpcnN0V2VlaywgIi10aHJ1LSIsIGxhc3RXZWVrLCAiLnhsc3giKSkNCmBgYA0KDQojIyBTcGxpdCBieSBzdGF0ZQ0KDQpgYGB7cn0NCnN0YXRlTGlzdCA8LQ0KICBoYXZ2QWxsICAgICAgICAgICAgICAgICAgICAgICAgICB8Pg0KICBncm91cF9zcGxpdChgU3RhdGUgTmFtZWApDQoNCmxlbmd0aChzdGF0ZUxpc3QpDQpgYGANCg0KYGBge3J9DQpzdGF0ZVN1bW1hcnkgPC0NCiAgdGliYmxlKA0KICAgICAgICAgIFN0YXRlICAgID0gbGFwcGx5KHN0YXRlTGlzdCwgZnVuY3Rpb24oeCkgeCRgU3RhdGUgTmFtZWBbMV0pIHw+IHVubGlzdCgpDQogICAgICAgICkNCg0KZGltKHN0YXRlU3VtbWFyeSkNCmBgYA0KDQpXcml0ZSBzZXBhcmF0ZSBzdGF0ZSBmaWxlcw0KDQpgYGB7cn0NCmZvciAoc3RhdGUgaW4gMTpsZW5ndGgoc3RhdGVMaXN0KSkNCnsNCiAgc3RhdGVOYW1lIDwtIHN0YXRlU3VtbWFyeSRTdGF0ZVtzdGF0ZV0NCiAgaGF2diA8LSBzdGF0ZUxpc3RbW3N0YXRlXV0NCg0KICB3cml0ZV94bHN4KGhhdnYsDQogICAgICAgICAgICAgcGFzdGUwKFNUQVRFX0ZPTERFUiwNCiAgICAgICAgICAgICAgICAgICAgIi8iLCBzdGF0ZU5hbWUsDQogICAgICAgICAgICAgICAgICAgICItSEFWVi0iLCBmaXJzdFdlZWssICItdGhydS0iLCBsYXN0V2VlaywNCiAgICAgICAgICAgICAgICAgICAgIi54bHN4IikpDQp9DQpgYGANCg0KIyMgV2Vla2x5IFN0YXRzIGJ5IFN0YXRlIChhbGwgeWVhcnMpDQoNCkEgbnVtYmVyIG9mIHN0YXRlcyBoYXZlIGxpdHRsZSB1c2FibGUgZGF0YS4gTm90IGFsbCBzdGF0ZXMgc2hvd24gaGVyZSB3aWxsIGJlIGluIHRoZSBuZXcgb25nb2luZyBIQVZWIGRhdGEgcmVsZWFzZXMuDQoNCmBgYHtyfQ0Kd2Vla2x5IDwtDQogIGhhdnZBbGwgIHw+DQogIGZpbHRlcighaXMubmEoRGF0ZSkpICAgIyBpZ25vcmUgdG90YWwgcm93cw0KDQpkaW0od2Vla2x5KQ0KYGBgDQoNCmBgYHtyfQ0Kd2Vla2x5QnlTdGF0ZSA8LQ0KICB3ZWVrbHkgICAgICAgICAgICAgICAgICAgIHw+DQogIGdyb3VwX2J5KGBTdGF0ZSBOYW1lYCkgfD4NCiAgc3VtbWFyaXplKA0KICAgICAgICAgICAgIFJlY29yZHMgPSBuKCksDQogICAgICAgICAgICAgDQogICAgICAgICAgICAgZmlyc3REYXRlICAgICAgICAgICA9IG1pbihEYXRlLCBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICAgIGxhc3REYXRlICAgICAgICAgICAgPSBtYXgoRGF0ZSwgbmEucm0gPSBUUlVFKSwNCg0KICAgICAgICAgICAgIG1pblRyYW5zYWN0aW9ucyAgICAgPSBtaW4oYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSksDQogICAgICAgICAgICAgbWVhblRyYW5zYWN0aW9ucyAgICA9IHJvdW5kKG1lYW4oYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1lZGlhblRyYW5zYWN0aW9ucyAgPSByb3VuZChtZWRpYW4oYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1heFRyYW5zYWN0aW9ucyAgICAgPSBtYXgoYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSksDQoNCiAgICAgICAgICAgICBtaW5Ob25NYXRjaCAgICAgICAgID0gbWluKGBQZXJjZW50IE5vIE1hdGNoYCwgbmEucm0gPSBUUlVFKSwNCiAgICAgICAgICAgICBtZWFuTm9uTWF0Y2ggICAgICAgID0gcm91bmQobWVhbihgUGVyY2VudCBObyBNYXRjaGAsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1lZGlhbk5vbk1hdGNoICAgICAgPSByb3VuZChtZWRpYW4oYFBlcmNlbnQgTm8gTWF0Y2hgLCBuYS5ybSA9IFRSVUUpKSwNCiAgICAgICAgICAgICBtYXhOb25NYXRjaCAgICAgICAgID0gbWF4KGBQZXJjZW50IE5vIE1hdGNoYCwgbmEucm0gPSBUUlVFKSwNCg0KICAgICAgICAgICAgIG1pbk1hdGNoRGVjZWFzZWQgICAgPSBtaW4oYFBlcmNlbnQgTWF0Y2ggRGVjZWFzZWRgLCBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICAgIG1lYW5NYXRjaERlY2Vhc2VkICAgPSByb3VuZChtZWFuKGBQZXJjZW50IE1hdGNoIERlY2Vhc2VkYCwgbmEucm0gPSBUUlVFKSksDQogICAgICAgICAgICAgbWVkaWFuTWF0Y2hEZWNlYXNlZCA9IHJvdW5kKG1lZGlhbihgUGVyY2VudCBNYXRjaCBEZWNlYXNlZGAsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1heE1hdGNoRGVjZWFzZWQgICAgPSBtYXgoYFBlcmNlbnQgTWF0Y2ggRGVjZWFzZWRgLCBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICApICAgICAgICAgICAgICAgIHw+DQogIGlubmVyX2pvaW4oc3RhdGVTdW1tYXJ5LCBieSA9IGMoYFN0YXRlIE5hbWVgID0gIlN0YXRlIikpDQpgYGANCg0KV2FybmluZ3MgT0sgc2luY2Ugc29tZSBzdGF0ZXMgaGF2ZSBsaXR0bGUgb3Igbm8gZGF0YQ0KDQpgYGB7cn0NCm9wdGlvbnMoc2NpcGVuID0gOTk5KQ0Kd2Vla2x5QnlTdGF0ZSB8PiBTaG93KCkNCmBgYA0KDQojIyBTYXZlIFN0YXRlIFN1bW1hcnkNCg0KYGBge3J9DQp3cml0ZV94bHN4KHdlZWtseUJ5U3RhdGUsIHBhc3RlMCgiSEFWVi1TdGF0ZS1TdW1tYXJ5LSIsIGZpcnN0V2VlaywgIi10aHJ1LSIsIGxhc3RXZWVrLCAiLnhsc3giKSkNCmBgYA0KDQojIEVwaWxvZyB7LnRhYnNldCAudGFic2V0LWZhZGUgLnRhYnNldC1waWxsc30NCg0KIyMgey5hY3RpdmV9DQoNCiMjIFNlc3Npb24gSW5mbw0KDQpgYGB7ciBkZXZ0b29sc1Nlc3Npb25JbmZvfQ0KZGV2dG9vbHM6OnNlc3Npb25faW5mbygpDQpgYGANCg0KPC9kaXY+DQoNCmBgYHtyIGVwaWxvZ0RlbHRhVGltZSwgZWNobz1GQUxTRX0NCnRpbWUuMiA8LSBTeXMudGltZSgpDQpwcm9jZXNzaW5nVGltZSA8LSBwYXN0ZSgiUHJvY2Vzc2luZyB0aW1lOiIsIHNwcmludGYoIiUuMWYiLA0KICAgICAgICAgICAgICAgICAgICAgICAgYXMubnVtZXJpYyhkaWZmdGltZSh0aW1lLjIsDQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRpbWUuMSwgdW5pdHM9InNlY3MiKSkpLCAic2Vjc1xuIikNCmBgYA0KDQpgciBwcm9jZXNzaW5nVGltZWANCmByIGZvcm1hdCh0aW1lLjIsICIlWS0lbS0lZCAlSCVNIilgDQo=</div>
+<div id="rmd-source-code">LS0tDQp0aXRsZTogIkhlbHAgQW1lcmljYSBWb3RlIFZlcmlmaWNhdGlvbiAoSEFWVikgRGF0YSAtLSBIaXN0b3J5IEZpbGUgRmlyc3QgTG9vayINCmF1dGhvcjogIkVhcmwgRiBHbHlubjxicj48c21hbGw+d2F0Y2hkb2dsYWIuc3Vic3RhY2suY29tPC9zbWFsbD4iDQpkYXRlOiAiPHNtYWxsPmByIFN5cy5EYXRlKClgPC9zbWFsbD4iDQpvdXRwdXQ6DQogIGh0bWxfZG9jdW1lbnQ6DQogICAgY29kZV9kb3dubG9hZDogdHJ1ZQ0KICAgIHRoZW1lOiBjZXJ1bGVhbg0KICAgIHRvYzogeWVzDQogICAgdG9jX2RlcHRoOiAgMw0KICAgIHRvY19mbG9hdDoNCiAgICAgIGNvbGxhcHNlZDogIHllcw0KICAgICAgc21vb3RoX3Njcm9sbDogeWVzDQogICAgbnVtYmVyX3NlY3Rpb25zOiB5ZXMNCiAgICBjb2RlX2ZvbGRpbmc6ICBzaG93DQotLS0NCg0KYGBge3Igc2V0dXAsIGVjaG8gPSBGQUxTRX0NCiMgaHR0cDovL2Jpb3N0YXQubWMudmFuZGVyYmlsdC5lZHUvd2lraS9NYWluL0tuaXRySHRtbFRlbXBsYXRlDQpyZXF1aXJlKEhtaXNjKSAgICAjIHByb3ZpZGVzIGtuaXRyU2V0IGFuZCBvdGhlciBmdW5jdGlvbnMNCmtuaXRyU2V0KGxhbmcgPSAnbWFya2Rvd24nLCAgICMgSWYgdXNpbmcgYmxvZ2Rvd246IGtuaXRyU2V0KGxhbmc9J2Jsb2dkb3duJykNCiAgICAgICAgIGZpZy5hbGlnbiA9ICdsZWZ0JywNCiAgICAgICAgIHcgPSA2LjUsDQogICAgICAgICBoID0gNC41LA0KICAgICAgICAgY2FjaGUgPSBGQUxTRSkNCmBgYA0KDQpgciBoaWRpbmdUT0MoYnV0dG9uTGFiZWwgPSAiT3V0bGluZSIpYA0KDQpgYGB7ciBzdGFydFlvdXJFbmdpbmVzLCBpbmNsdWRlPUZBTFNFfQ0Ka25pdHI6Om9wdHNfY2h1bmskc2V0KA0KICBlY2hvID0gVFJVRSwNCiAgY29tbWVudCA9IE5BKQ0KDQp0aW1lLjEgPC0gU3lzLnRpbWUoKQ0KYGBgDQoNCiMgQmFja3N0YWdlIHsudGFic2V0IC50YWJzZXQtZmFkZSAudGFic2V0LXBpbGxzfQ0KDQojIyB7LmFjdGl2ZX0NCg0KIyMgUGFja2FnZXMNCg0KYGBge3IgUGFja2FnZXN9DQpsaWJyYXJ5KHRpZHl2ZXJzZSkNCmxpYnJhcnkobHVicmlkYXRlKSAgICMgZGF0ZSBmdW5jdGlvbnMNCmBgYA0KDQpEaXNwbGF5IGZvcm1hdHRpbmcNCg0KYGBge3IgRGlzcGxheX0NCmxpYnJhcnkoa2FibGVFeHRyYSkgICMga2FibGVfc3R5bGluZw0KYGBgDQoNCkkvTw0KDQpgYGB7ciBJT30NCmxpYnJhcnkocmVhZHhsKSAgICAgICMgcmVhZF94bHN4DQpsaWJyYXJ5KHJlYWRyKSAgICAgICAjIHdyaXRlX2Nzdg0KbGlicmFyeSh3cml0ZXhsKSAgICAgIyB3cml0ZV94bHN4DQpgYGANCg0KVXRpbGl0aWVzDQoNCmBgYHtyIFV0aWxpdGllc30NCmxpYnJhcnkodG9vbHMpICAgICAgICMgbWQ1c3VtDQpgYGANCg0KIyMgSGVscGVyIGZ1bmN0aW9ucw0KDQpgYGB7ciBIZWxwZXJzfQ0KU2hvdyA8LSBmdW5jdGlvbihkYXRhLCBjYXB0aW9uPSIiLCBiaWdNYXJrPSIiLA0KICAgICAgICAgICAgICAgICBoZWlnaHQgPSBOVUxMLCB3aWR0aCA9IE5VTEwsIC4uLikNCnsNCiAgZGF0YSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHw+DQogIGthYmxlKCJodG1sIiwgY2FwdGlvbj1jYXB0aW9uLA0KICAgICAgICBmb3JtYXQuYXJncz1saXN0KGJpZy5tYXJrPWJpZ01hcmspKSAgfD4NCiAga2FibGVfc3R5bGluZyhib290c3RyYXBfb3B0aW9ucz1jKCJzdHJpcGVkIiwgImJvcmRlcmVkIiwgImNvbmRlbnNlZCIpLA0KICAgICAgICAgICAgICAgIHBvc2l0aW9uPSJsZWZ0IiwNCiAgICAgICAgICAgICAgICBmdWxsX3dpZHRoPUZBTFNFLCAuLi4pICAgICAgIHw+DQogIHNjcm9sbF9ib3goaGVpZ2h0ID0gaGVpZ2h0LCB3aWR0aCA9IHdpZHRoKQ0KfQ0KYGBgDQoNCiMgQmFja2dyb3VuZA0KDQpTU0EgcmVvcmdhbml6ZWQgdGhlIEhBVlYgb25saW5lIHNpdGUgdG8gYmUgcGFydCBvZiBhICJTU0EgT3BlbiBEYXRBIFBvcnRhbCIgaW4gbWlkLUp1bmUgMjAyNi4NCg0KU29tZSBhZGRpdGlvbmFsIGNoYW5nZXMgd2VyZSBtYWRlIHRvIHRoZSBoaXN0b3JpY2FsIGZpbGUgYnkgbGF0ZSBKdW5lIDIwMjYuDQoNClRoaXMgc2NyaXB0IGlzIG5vdyBvbmx5IG5lZWRlZCBmb3IgdGhlIGhpc3RvcmljYWwgZGF0YSwgSmFuYXVhcnkgMjAxMSAtIEFwcmlsIDIwMjMuDQoNCltIZWxwIEFtZXJpY2EgVm90ZSBWZXJpZmljYXRpb24gKEhBVlYpIFRyYW5zYWN0aW9ucyBieSBTdGF0ZV0oaHR0cHM6Ly93d3cuc3NhLmdvdi9kYXRhL0hBVlYuaHRtbCkNCg0KIyMgV2hhdCBpcyBIQVZBPw0KDQoqVGhlIEhlbHAgQW1lcmljYSBWb3RlIEFjdCBvZiAyMDAyLCBQLkwuIDEwNy0yNTIgKEhBVkEpIHJlcXVpcmVzIFN0YXRlcyB0byB2ZXJpZnkgdGhlIGluZm9ybWF0aW9uIG9mIG5ld2x5IHJlZ2lzdGVyZWQgdm90ZXJzIGZvciBGZWRlcmFsIGVsZWN0aW9ucy4gRWFjaCBTdGF0ZSBtdXN0IGVzdGFibGlzaCBhIGNvbXB1dGVyaXplZCBTdGF0ZS13aWRlIHZvdGVyIHJlZ2lzdHJhdGlvbiBsaXN0IGFuZCB2ZXJpZnkgbmV3IHZvdGVyIGluZm9ybWF0aW9uIHdpdGggdGhlIFN0YXRl4oCZcyBNb3RvciBWZWhpY2xlIEFkbWluaXN0cmF0aW9uIChNVkEpLioNCg0KKlRoZSBTdGF0ZXMgYXJlIHJlcXVpcmVkIHRvIHZlcmlmeSB0aGUgZHJpdmVy4oCZcyBsaWNlbnNlIG51bWJlciBhZ2FpbnN0IHRoZSBzdGF0ZSBNVkEgZGF0YWJhc2UuICoqT25seSBpbiBzaXR1YXRpb25zIHdoZXJlIG5vIGRyaXZlcuKAmXMgbGljZW5zZSBleGlzdHMgc2hvdWxkIHRoZSBzdGF0ZXMgdmVyaWZ5IHRoZSBsYXN0IGZvdXIgZGlnaXRzIG9mIHRoZSBuZXcgdm90ZXIgcmVnaXN0cmFudOKAmXMgU29jaWFsIFNlY3VyaXR5IE51bWJlciAoU1NOKSoqLioNCg0KIyMgV2hhdCBkb2VzIHRoaXMgZGF0YSByZXByZXNlbnQ/DQoNClRoaXMgZGF0YSByZXByZXNlbnRzIHRoZSByZXN1bHRzIG9mIHRoZSA0LWRpZ2l0IG1hdGNoIHBlcmZvcm1lZCB1c2luZyBvdXIgSEFWViBzeXN0ZW0uIFdlIG9wZXJhdGUgSEFWViBhcyByZXF1aXJlZCBieSBIQVZBLg0KDQpOb3RlOiBQbGVhc2UgYWRkcmVzcyBxdWVzdGlvbnMgYWJvdXQgdGhlIHVzZSBvZiB0aGUgc3lzdGVtIGJ5IGFueSBwYXJ0aWN1bGFyIHN0YXRlIHRvIHRoZSBhcHByb3ByaWF0ZSB2b3RlciByZWdpc3RyYXRpb24gb2ZmaWNpYWwgaW4gdGhhdCBzdGF0ZS4NCg0KIyMgV2hhdCBkbyB0aGVzZSB0ZXJtcyBtZWFuPw0KDQpUaGUgZm9sbG93aW5nIGxpc3QgZGVzY3JpYmVzIHRoZSB0eXBlcyBvZiBkYXRhIGluIHRoZSBIQVZWIGRhdGFzZXQuDQoNCjEuICoqVG90YWwgVHJhbnNhY3Rpb25zKio6IFRoZSB0b3RhbCBudW1iZXIgb2YgdmVyaWZpY2F0aW9uIHJlcXVlc3RzIG1hZGUgZHVyaW5nIHRoZSB0aW1lIHBlcmlvZC4NCg0KMi4gKipVbnByb2Nlc3NlZCBUcmFuc2FjdGlvbnMqKjogVGhlIHRvdGFsIG51bWJlciBvZiB2ZXJpZmljYXRpb24gcmVxdWVzdHMgdGhhdCBjb3VsZCBub3QgYmUgcHJvY2Vzc2VkIGJlY2F1c2UgdGhlIGRhdGEgc2VudCB0byB1cyB3YXMgaW52YWxpZCwgKGUuZy4sIG1pc3NpbmcsIG5vdCBmb3JtYXR0ZWQgY29ycmVjdGx5KS4NCg0KMy4gKipUb3RhbCBOb24gTWF0Y2hlcyoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBpcyBubyBtYXRjaCBpbiBvdXIgcmVjb3JkcyBvbiB0aGUgbmFtZSwgbGFzdCBmb3VyIGRpZ2l0cyBvZiB0aGUgU1NOIG9yIGRhdGUgb2YgYmlydGguDQoNCjQuICoqVG90YWwgTWF0Y2hlcyoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBpcyBhdCBsZWFzdCBvbmUgbWF0Y2ggaW4gb3VyIHJlY29yZHMgb24gdGhlIG5hbWUsIGxhc3QgZm91ciBkaWdpdHMgb2YgdGhlIFNTTiBhbmQgZGF0ZSBvZiBiaXJ0aC4NCg0KNS4gKipTaW5nbGUgTWF0Y2ggRm91bmQgLSBBbGl2ZSoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBpcyBvbmx5IG9uZSBtYXRjaCBpbiBvdXIgcmVjb3JkcyBvbiBuYW1lLCBsYXN0IGZvdXIgZGlnaXRzIG9mIHRoZSBTU04gYW5kIGRhdGUgb2YgYmlydGgsIGFuZCB0aGUgbnVtYmVyIGhvbGRlciBpcyBhbGl2ZS4NCg0KNi4gKipTaW5nbGUgTWF0Y2ggRm91bmQgLSBEZWNlYXNlZCoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBpcyBvbmx5IG9uZSBtYXRjaCBpbiBvdXIgcmVjb3JkcyBvbiBuYW1lLCBkYXRlIG9mIGJpcnRoLCBhbmQgbGFzdCBmb3VyIGRpZ2l0cyBvZiB0aGUgU1NOLCBhbmQgdGhlIG51bWJlciBob2xkZXIgaXMgZGVjZWFzZWQuDQoNCjcuICoqTXVsdGlwbGUgTWF0Y2hlcyBGb3VuZCAtIEFsbCBBbGl2ZSoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBhcmUgbXVsdGlwbGUgbWF0Y2hlcyBvbiBuYW1lLCBkYXRlIG9mIGJpcnRoLCBhbmQgbGFzdCBmb3VyIGRpZ2l0cyBvZiB0aGUgU1NOLCBhbmQgZWFjaCBtYXRjaCBpbmRpY2F0ZXMgdGhlIG51bWJlciBob2xkZXIgaXMgYWxpdmUuDQoNCjguICoqTXVsdGlwbGUgTWF0Y2hlcyBGb3VuZCAtIEFsbCBEZWNlYXNlZCoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBhcmUgbXVsdGlwbGUgbWF0Y2hlcyBvbiBuYW1lLCBkYXRlIG9mIGJpcnRoLCBhbmQgdGhlIGxhc3QgZm91ciBkaWdpdHMgb2YgdGhlIFNTTiwgYW5kIGVhY2ggbWF0Y2ggaW5kaWNhdGVzIHRoZSBudW1iZXIgaG9sZGVyIGlzIGRlY2Vhc2VkLg0KDQo5LiAqKk11bHRpcGxlIE1hdGNoZXMgRm91bmQgLSBBdCBsZWFzdCBvbmUgYWxpdmUgYW5kIGF0IGxlYXN0IG9uZSBkZWNlYXNlZCoqOiBUaGUgdG90YWwgbnVtYmVyIG9mIHZlcmlmaWNhdGlvbiByZXF1ZXN0cyB3aGVyZSB0aGVyZSBhcmUgbXVsdGlwbGUgbWF0Y2hlcyBvbiBuYW1lLCBkYXRlIG9mIGJpcnRoLCBhbmQgdGhlIGxhc3QgZm91ciBkaWdpdHMgb2YgdGhlIFNTTiwgYW5kIGF0IGxlYXN0IG9uZSBvZiB0aGUgbnVtYmVyIGhvbGRlcnMgaXMgYWxpdmUgYW5kIGF0IGxlYXN0IG9uZSBvZiB0aGUgbnVtYmVyIGhvbGRlcnMgaXMgZGVjZWFzZWQuDQoNCiMgSEFWViBIaXN0b3JpY2FsIEZpbGUNCg0KVGhpcyBzY3JpcHQgb25seSBkZWFscyB3aXRoIHRoZSAibmV3IiBoaXN0b3J5IGZpbGUgd2l0aCBkYXRhIGZyb20gSmFuLiAyMDExIHRocm91Z2ggQXByLiAyMDIzOiAgYGhhdnYtd2Vla2x5LXVzYWdlLmNzdiINCg0KW0NoYW5nZWQgZnJvbSAueGxzeCBmb3JtYXQgdG8gLmNzdiBmb3JtYXQgaW4gbGF0ZSBKdW5lIDIwMjYuXQ0KDQpIQVZWIGRhdGEgaW4gbXVjaCBvZiAyMDI1IGFuZCBlYXJseSAyMDI2IHdhcyBkaWZmaWN1bHQgdG8gYWNjZXNzIHNpbmNlIEhUTUwgZmlsZXMgaGFkIHRvIGJlIHNjcmFwZWQgdG8gZ2V0IHRoZSBkYXRhLg0KDQpgYGB7cn0NCmJhc2VVUkwgPC0gImh0dHBzOi8vd3d3LnNzYS5nb3YvZGF0YS8iICAgIA0KZmlsZW5hbWUgPC0gImhhdnYtd2Vla2x5LXVzYWdlLmNzdiINCmBgYA0KDQpgYGB7cn0NCndlZWtseVVzYWdlIDwtICJoYXZ2LXdlZWtseS11c2FnZS5jc3YiDQpkb3dubG9hZC5maWxlKHBhc3RlMChiYXNlVVJMLCBmaWxlbmFtZSksDQogICAgICAgICAgICAgIHdlZWtseVVzYWdlLA0KICAgICAgICAgICAgICAid2dldCIsDQogICAgICAgICAgICAgIG1vZGU9IndiIiwgcXVpZXQ9VFJVRSkgICAgICANCmBgYA0KDQpgYGB7cn0NCmZpbGUuaW5mbyhmaWxlbmFtZSkgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfD4gDQogIHNlbGVjdCgtaXNkaXIsIC1tb2RlLCAtYXRpbWUsIC1leGUsIC11bmFtZSwgLXVkb21haW4pIHw+DQogIFNob3coYmlnTWFyayA9ICIsIikNCmBgYA0KDQpgYGB7cn0NCm1kNXN1bShmaWxlbmFtZSkgICMgUmVjb3JkIGBtZDVzdW1gIHNvIGZ1dHVyZSBjaGFuZ2VzIGNhbiBiZSBkZXRlY3RlZA0KYGBgDQoNCiMgUmVhZCBIQVZWIGhpc3RvcnkgZmlsZQ0KDQpBZGQgc29tZSBwZXJjZW50YWdlcyB0byBhaWQgY29tcGFyaXNvbnMgYW1vbmcgc3RhdGVzLg0KDQpBZGQgYFllYXJgIHRvIHNpbXBsaWZ5IGZpbHRlcmluZy4NCg0KYGBge3J9DQpoYXZ2SGlzdG9yeSA8LSANCiAgcmVhZF9jc3YoZmlsZW5hbWUsIHNob3dfY29sX3R5cGVzID0gRkFMU0UpIHw+DQogIHJlbmFtZShgU3RhdGUgTmFtZWAgPSBgQUFNVkEgU3RhdGUgTmFtZWApICB8PiAgICAjIE5vIHJlYXNvbiBmb3IgQUFNVkEgbm9ucHJvZml0IG5hbWUgaGVyZQ0KICBtdXRhdGUoDQogICAgICAgICBgUGVyY2VudCBObyBNYXRjaGAgICAgICAgPSByb3VuZCgxMDAgKiBgTm8gTWF0Y2hgIC8gYFRvdGFsIFRyYW5zYWN0aW9uc2AsIDMpLA0KDQogICAgICAgICAjIGlnbm9yZSBgTXVsdGlwbGUgTWl4ZWQgTWF0Y2hgIHNpbmNlIGl0J3MgYW1iaWd1b3VzIGFuZCByYXJlbHkgc3BlY2lmaWVkDQogICAgICAgICBgUGVyY2VudCBNYXRjaCBEZWNlYXNlZGAgPSByb3VuZCgxMDAgKiAoYFNpbmdsZSBEZWNlYXNlZCBNYXRjaGAgKw0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGBNdWx0aXBsZSBEZWNlYXNlZCBNYXRjaGApIC8gTWF0Y2hlZCwgMyksDQogICAgICAgICBZZWFyID0gc3RyX3N1YihgV2VlayBFbmQgRGF0ZWAsIDEsIDQpIHw+DQogICAgICAgICAgICAgICAgYXMubnVtZXJpYygpDQogICAgICAgICkNCiAgDQpnbGltcHNlKGhhdnZIaXN0b3J5KQ0KYGBgDQoNCiMjIFN1bW1hcnkgU3RhdHMNCg0KT25seSB0d28gb2YgdGhlIGZpZWxkIGhhdmUgbWlzc2luZyB2YWx1ZXMgKGluZGljYXRlZCBieSB0aGUgYG5hLnJtYCBwYXJhbWV0ZXJzIGJlbG93KQ0KDQpgYGB7cn0NCm92ZXJhbGxTdGF0cyA8LSANCiAgaGF2dkhpc3RvcnkgICAgICAgICAgfD4NCiAgc3VtbWFyaXplKA0KICAgICAgICAgICAgIFJlY29yZHMgICA9IG4oKSwNCiAgICAgICAgICAgICBTdGF0ZXMgICAgPSBuX2Rpc3RpbmN0KGBTdGF0ZSBOYW1lYCksDQogICAgICAgICAgICAgDQogICAgICAgICAgICAgRmlyc3RXZWVrID0gbWluKGBXZWVrIEVuZCBEYXRlYCksDQogICAgICAgICAgICAgTGFzdFdlZWsgID0gbWF4KGBXZWVrIEVuZCBEYXRlYCksDQogICAgICAgICAgICAgV2Vla3MgICAgID0gbl9kaXN0aW5jdChgV2VlayBFbmQgRGF0ZWApLA0KICAgICAgICAgICAgDQogICAgICAgICAgICAgDQogICAgICAgICAgICAgYFRvdGFsIFRyYW5zYWN0aW9uc2AgICAgICA9IHN1bShgVG90YWwgVHJhbnNhY3Rpb25zYCksDQogICAgICAgICAgICAgVW5wcm9jZXNzZWQgICAgICAgICAgICAgICA9IHN1bShVbnByb2Nlc3NlZCksDQogICAgICAgICAgICAgYE5vIE1hdGNoYCAgICAgICAgICAgICAgICA9IHN1bShgTm8gTWF0Y2hgKSwNCiAgICAgICAgICAgICBNYXRjaGVkICAgICAgICAgICAgICAgICAgID0gc3VtKE1hdGNoZWQsICAgICAgICAgICAgICAgICBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICAgIGBTaW5nbGUgQWxpdmUgTWF0Y2hgICAgICAgPSBzdW0oYFNpbmdsZSBBbGl2ZSBNYXRjaGApLA0KICAgICAgICAgICAgIGBTaW5nbGUgRGVjZWFzZWQgTWF0Y2hgICAgPSBzdW0oYFNpbmdsZSBEZWNlYXNlZCBNYXRjaGAsIG5hLnJtID0gVFJVRSksDQogICAgICAgICAgICAgYE11bHRpcGxlIEFsaXZlIE1hdGNoYCAgICA9IHN1bShgTXVsdGlwbGUgQWxpdmUgTWF0Y2hgKSwNCiAgICAgICAgICAgICBgTXVsdGlwbGUgRGVjZWFzZWQgTWF0Y2hgID0gc3VtKGBNdWx0aXBsZSBEZWNlYXNlZCBNYXRjaGApLA0KICAgICAgICAgICAgIGBNdWx0aXBsZSBNaXhlZCBNYXRjaGAgICAgPSBzdW0oYE11bHRpcGxlIE1peGVkIE1hdGNoYCkgICAgICANCiAgICAgICAgICAgKSAgICAgICAgIA0KDQpmaXJzdFdlZWsgPC0gYXMuY2hhcmFjdGVyKG92ZXJhbGxTdGF0cyRGaXJzdFdlZWspDQpsYXN0V2VlayAgPC0gYXMuY2hhcmFjdGVyKG92ZXJhbGxTdGF0cyRMYXN0V2VlaykNCg0Kd3JpdGVfeGxzeChvdmVyYWxsU3RhdHMsIA0KICAgICAgICAgICBwYXN0ZTAoIkhBVlYtSGlzdG9yeS1PdmVyYWxsLVN0YXRzLSIsIGZpcnN0V2VlaywgIi10aHJ1LSIsIGxhc3RXZWVrLCAiLnhsc3giKSkNCiAgIA0Kb3ZlcmFsbFN0YXRzIHw+DQogIFNob3coYmlnTWFyayA9ICIsIikNCmBgYA0KDQojIFdyaXRlIGNvbXBsZXRlIEhpc3RvcnkgZmlsZQ0KDQojIyBDcmVhdGUgRXhjZWwgYW5kIENTViB2ZXJzaW9ucyBvZiBIQVZWIGhpc3RvcnkgZGF0YQ0KDQpFeGNlbCBmaWxlcyBhcmUgYWx3YXlzIHNtYWxsZXIuDQoNClRoZXNlIGZpbGVzIGFyZSBpbiB0aGUgc2FtZSBvcmRlciBhcyB0aGUgb3JpZ2luYWwgSEFWViBkYXRhLCBpLmUuLCBgV2VlayBFbmQgRGF0ZWAgdGhlbiBzdGF0ZXMNCg0KYGBge3J9DQp3cml0ZV94bHN4KGhhdnZIaXN0b3J5LCBwYXN0ZTAoIkhBVlYtSGlzdG9yeS0iLCBmaXJzdFdlZWssICItdGhydS0iLCBsYXN0V2VlaywgIi54bHN4IikpDQp3cml0ZV9jc3YgKGhhdnZIaXN0b3J5LCBwYXN0ZTAoIkhBVlYtSGlzdG9yeS0iLCBmaXJzdFdlZWssICItdGhydS0iLCBsYXN0V2VlaywgIi5jc3YiKSkNCg0KbnJvdyhoYXZ2SGlzdG9yeSkNCmBgYA0KDQojIyBDcmVhdGUgc2VwYXJhdGUgc3RhdGUgSEFWViBoaXN0b3J5IGZpbGVzDQoNClNvbWUgc3RhdGVzIGhhdmUgSEFWViBoaXN0b3J5IGJ1dCBhcmUgbm90IGluY2x1ZGVkIGluIGN1cnJlbnQgcmVsZWFzZXMuDQoNCkluIGxhdGUgSnVuZSAyMDI2IGEgc2Vjb25kIG5ldyB2ZXJzaW9uIGhhZCAuLi4NCg0KKiBPbmx5IDUxIHN0YXRlcy4gICJVUyBUb3RhbHMiIGFzIGEgc3RhdGUgd2FzIHJlbW92ZWQuDQoNCiogMTIgeWVhcmx5IHRvdGFscyByZW1vdmVkIGZyb20gZnJvbSBlYWNoIHN0YXRlIFtpLmUuLCByZW1vdmVkIGBXZWVrIEVuZCBEYXRlYCByb3dzIGB0b3RhbHMtMjAxMWAgdGhyb3VnaCBgdG90YWxzLTIwMjJgKQ0KDQpgYGB7cn0NCnRhYmxlKGhhdnZIaXN0b3J5JGBTdGF0ZSBOYW1lYCkNCmBgYA0KDQojIyBTcGxpdCBkYXRhIGJ5IHN0YXRlDQoNCkNyZWF0ZSBsaXN0IG9mIHRpYmJsZXMgZWFjaCB3aXRoIGRhdGEgZnJvbSBvbmUgc3RhdGUNCg0KYGBge3J9DQpzdGF0ZUxpc3QgPC0NCiAgaGF2dkhpc3RvcnkgICAgICAgICAgICAgICAgfD4NCiAgZ3JvdXBfc3BsaXQoYFN0YXRlIE5hbWVgKQ0KDQpsZW5ndGgoc3RhdGVMaXN0KQ0KYGBgDQoNClRpYmJsZSB3aXRoIGxpc3Qgb2Ygc3RhdGVzDQoNCmBgYHtyfQ0Kc3RhdGVTdW1tYXJ5IDwtDQogIHRpYmJsZSgNCiAgICAgICAgICBTdGF0ZSAgICA9IGxhcHBseShzdGF0ZUxpc3QsIGZ1bmN0aW9uKHgpIHgkYFN0YXRlIE5hbWVgWzFdKSB8PiB1bmxpc3QoKQ0KICAgICAgICApDQoNCmRpbShzdGF0ZVN1bW1hcnkpDQpgYGANCg0KIyMgV3JpdGUgc2VwYXJhdGUgc3RhdGUgSEFWViBoaXN0b3J5IGZpbGVzDQoNCmBgYHtyfQ0KU1RBVEVfRk9MREVSIDwtICJTdGF0ZSINCmlmICghZGlyLmV4aXN0cyhTVEFURV9GT0xERVIpKQ0Kew0KICBkaXIuY3JlYXRlKFNUQVRFX0ZPTERFUikNCn0NCmBgYA0KDQojIyBTb3J0IGFsbCBIQVZWIGRhdGEgYnkgc3RhdGUsIFdlZWsNCg0KYGBge3J9DQpoYXZ2SGlzdG9yeSA8LQ0KICBoYXZ2SGlzdG9yeSAgfD4NCiAgYXJyYW5nZShgU3RhdGUgTmFtZWAsIGBXZWVrIEVuZCBEYXRlYCkNCg0KZGltKGhhdnZIaXN0b3J5KQ0KYGBgDQoNCiMjIFNwbGl0IGJ5IHN0YXRlDQoNCmBgYHtyfQ0Kc3RhdGVMaXN0IDwtDQogIGhhdnZIaXN0b3J5ICAgICAgICAgICAgfD4NCiAgZ3JvdXBfc3BsaXQoYFN0YXRlIE5hbWVgKQ0KDQpsZW5ndGgoc3RhdGVMaXN0KQ0KYGBgDQoNCmBgYHtyfQ0Kc3RhdGVTdW1tYXJ5IDwtDQogIHRpYmJsZSgNCiAgICAgICAgICBTdGF0ZSAgICA9IGxhcHBseShzdGF0ZUxpc3QsIGZ1bmN0aW9uKHgpIHgkYFN0YXRlIE5hbWVgWzFdKSB8PiB1bmxpc3QoKQ0KICAgICAgICApDQoNCmRpbShzdGF0ZVN1bW1hcnkpDQpgYGANCg0KIyMgV3JpdGUgc2VwYXJhdGUgc3RhdGUgZmlsZXMNCg0KYGBge3J9DQpmb3IgKHN0YXRlIGluIDE6bGVuZ3RoKHN0YXRlTGlzdCkpDQp7DQogIHN0YXRlTmFtZSA8LSBzdGF0ZVN1bW1hcnkkU3RhdGVbc3RhdGVdDQogIGhhdnZTdGF0ZSA8LSBzdGF0ZUxpc3RbW3N0YXRlXV0NCg0KICB3cml0ZV94bHN4KGhhdnZTdGF0ZSwNCiAgICAgICAgICAgICBwYXN0ZTAoU1RBVEVfRk9MREVSLA0KICAgICAgICAgICAgICAgICAgICAiLyIsIHN0YXRlTmFtZSwNCiAgICAgICAgICAgICAgICAgICAgIi1IQVZWLSIsIGZpcnN0V2VlaywgIi10aHJ1LSIsIGxhc3RXZWVrLA0KICAgICAgICAgICAgICAgICAgICAiLnhsc3giKSkNCn0NCmBgYA0KDQojIyBXZWVrbHkgU3RhdHMgYnkgU3RhdGUgKGFsbCB5ZWFycykNCg0KYGBge3J9DQp3ZWVrbHlCeVN0YXRlIDwtDQogIGhhdnZIaXN0b3J5ICAgICAgICAgICAgIHw+DQogIGdyb3VwX2J5KGBTdGF0ZSBOYW1lYCkgIHw+DQogIHN1bW1hcml6ZSgNCiAgICAgICAgICAgICAjIE1ldGFkYXRhDQogICAgICAgICAgICAgUmVjb3JkcyAgICAgICAgICAgICA9IG4oKSwNCiAgICAgICAgICAgICBGaXJzdFdlZWsgICAgICAgICAgID0gbWluKGBXZWVrIEVuZCBEYXRlYCwgbmEucm0gPSBUUlVFKSwNCiAgICAgICAgICAgICBMYXN0V2VlayAgICAgICAgICAgID0gbWF4KGBXZWVrIEVuZCBEYXRlYCwgbmEucm0gPSBUUlVFKSwNCiAgICAgICAgICAgICBXZWVrcyAgICAgICAgICAgICAgID0gbl9kaXN0aW5jdChgV2VlayBFbmQgRGF0ZWApLCAgICANCiAgICAgICAgICAgICANCiAgICAgICAgICAgICAjIFdlZWtseSBzdGF0cw0KICAgICAgICAgICAgIG1pblRyYW5zYWN0aW9ucyAgICAgPSBtaW4oYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSksDQogICAgICAgICAgICAgbWVhblRyYW5zYWN0aW9ucyAgICA9IHJvdW5kKG1lYW4oYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1lZGlhblRyYW5zYWN0aW9ucyAgPSByb3VuZChtZWRpYW4oYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1heFRyYW5zYWN0aW9ucyAgICAgPSBtYXgoYFRvdGFsIFRyYW5zYWN0aW9uc2AsIG5hLnJtID0gVFJVRSksDQoNCiAgICAgICAgICAgICBtaW5Ob25NYXRjaCAgICAgICAgID0gbWluKGBQZXJjZW50IE5vIE1hdGNoYCwgbmEucm0gPSBUUlVFKSwNCiAgICAgICAgICAgICBtZWFuTm9uTWF0Y2ggICAgICAgID0gcm91bmQobWVhbihgUGVyY2VudCBObyBNYXRjaGAsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1lZGlhbk5vbk1hdGNoICAgICAgPSByb3VuZChtZWRpYW4oYFBlcmNlbnQgTm8gTWF0Y2hgLCBuYS5ybSA9IFRSVUUpKSwNCiAgICAgICAgICAgICBtYXhOb25NYXRjaCAgICAgICAgID0gbWF4KGBQZXJjZW50IE5vIE1hdGNoYCwgbmEucm0gPSBUUlVFKSwNCg0KICAgICAgICAgICAgIG1pbk1hdGNoRGVjZWFzZWQgICAgPSBtaW4oYFBlcmNlbnQgTWF0Y2ggRGVjZWFzZWRgLCBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICAgIG1lYW5NYXRjaERlY2Vhc2VkICAgPSByb3VuZChtZWFuKGBQZXJjZW50IE1hdGNoIERlY2Vhc2VkYCwgbmEucm0gPSBUUlVFKSksDQogICAgICAgICAgICAgbWVkaWFuTWF0Y2hEZWNlYXNlZCA9IHJvdW5kKG1lZGlhbihgUGVyY2VudCBNYXRjaCBEZWNlYXNlZGAsIG5hLnJtID0gVFJVRSkpLA0KICAgICAgICAgICAgIG1heE1hdGNoRGVjZWFzZWQgICAgPSBtYXgoYFBlcmNlbnQgTWF0Y2ggRGVjZWFzZWRgLCBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICAgIA0KICAgICAgICAgICAgICMgU3RhdGUgc3RhdHMgLS0gcmVkZWZpbmVzIHZhbHVlcywgc28gcnVuIGxhc3QNCiAgICAgICAgICAgICBgVG90YWwgVHJhbnNhY3Rpb25zYCAgICAgID0gc3VtKGBUb3RhbCBUcmFuc2FjdGlvbnNgKSwgIA0KICAgICAgICAgICAgIFVucHJvY2Vzc2VkICAgICAgICAgICAgICAgPSBzdW0oVW5wcm9jZXNzZWQpLA0KICAgICAgICAgICAgIGBObyBNYXRjaGAgICAgICAgICAgICAgICAgPSBzdW0oYE5vIE1hdGNoYCksDQogICAgICAgICAgICAgTWF0Y2hlZCAgICAgICAgICAgICAgICAgICA9IHN1bShNYXRjaGVkLCAgICAgICAgICAgICAgICAgbmEucm0gPSBUUlVFKSwNCiAgICAgICAgICAgICBgU2luZ2xlIEFsaXZlIE1hdGNoYCAgICAgID0gc3VtKGBTaW5nbGUgQWxpdmUgTWF0Y2hgKSwNCiAgICAgICAgICAgICBgU2luZ2xlIERlY2Vhc2VkIE1hdGNoYCAgID0gc3VtKGBTaW5nbGUgRGVjZWFzZWQgTWF0Y2hgLCBuYS5ybSA9IFRSVUUpLA0KICAgICAgICAgICAgIGBNdWx0aXBsZSBBbGl2ZSBNYXRjaGAgICAgPSBzdW0oYE11bHRpcGxlIEFsaXZlIE1hdGNoYCksDQogICAgICAgICAgICAgYE11bHRpcGxlIERlY2Vhc2VkIE1hdGNoYCA9IHN1bShgTXVsdGlwbGUgRGVjZWFzZWQgTWF0Y2hgKSwNCiAgICAgICAgICAgICBgTXVsdGlwbGUgTWl4ZWQgTWF0Y2hgICAgID0gc3VtKGBNdWx0aXBsZSBNaXhlZCBNYXRjaGApDQogICAgICAgICAgICkgICAgICAgICAgICAgICAgICAgICB8Pg0KICBpbm5lcl9qb2luKHN0YXRlU3VtbWFyeSwgYnkgPSBjKGBTdGF0ZSBOYW1lYCA9ICJTdGF0ZSIpKSAgfD4NCiAgcmVsb2NhdGUoDQogICAgICAgICAgICBgVG90YWwgVHJhbnNhY3Rpb25zYCwNCiAgICAgICAgICAgIFVucHJvY2Vzc2VkLA0KICAgICAgICAgICAgYE5vIE1hdGNoYCwNCiAgICAgICAgICAgIE1hdGNoZWQsDQogICAgICAgICAgICBgU2luZ2xlIEFsaXZlIE1hdGNoYCwNCiAgICAgICAgICAgIGBTaW5nbGUgRGVjZWFzZWQgTWF0Y2hgLA0KICAgICAgICAgICAgYE11bHRpcGxlIEFsaXZlIE1hdGNoYCwNCiAgICAgICAgICAgIGBNdWx0aXBsZSBEZWNlYXNlZCBNYXRjaGAsDQogICAgICAgICAgICBgTXVsdGlwbGUgTWl4ZWQgTWF0Y2hgLA0KICAgICAgICAgICAgLmFmdGVyID0gV2Vla3MpDQpgYGANCg0KV2FybmluZ3MgT0sgc2luY2Ugc29tZSBzdGF0ZXMgaGF2ZSBsaXR0bGUgb3Igbm8gZGF0YQ0KDQpgYGB7cn0NCm9wdGlvbnMoc2NpcGVuID0gOTk5KQ0Kd2Vla2x5QnlTdGF0ZSB8PiBTaG93KCkNCmBgYA0KDQpgYGB7cn0NCndyaXRlX3hsc3god2Vla2x5QnlTdGF0ZSwgcGFzdGUwKCJIQVZWLUhpc3RvcnktU3RhdGUtU3RhdHMtIiwgZmlyc3RXZWVrLCAiLXRocnUtIiwgbGFzdFdlZWssICIueGxzeCIpKQ0KYGBgDQoNCiMgRXBpbG9nIHsudGFic2V0IC50YWJzZXQtZmFkZSAudGFic2V0LXBpbGxzfQ0KDQojIyB7LmFjdGl2ZX0NCg0KIyMgU2Vzc2lvbiBJbmZvDQoNCmBgYHtyIGRldnRvb2xzU2Vzc2lvbkluZm99DQpkZXZ0b29sczo6c2Vzc2lvbl9pbmZvKCkNCmBgYA0KDQo8L2Rpdj4NCg0KYGBge3IgZXBpbG9nRGVsdGFUaW1lLCBlY2hvPUZBTFNFfQ0KdGltZS4yIDwtIFN5cy50aW1lKCkNCnByb2Nlc3NpbmdUaW1lIDwtIHBhc3RlKCJQcm9jZXNzaW5nIHRpbWU6Iiwgc3ByaW50ZigiJS4xZiIsDQogICAgICAgICAgICAgICAgICAgICAgICBhcy5udW1lcmljKGRpZmZ0aW1lKHRpbWUuMiwNCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdGltZS4xLCB1bml0cz0ic2VjcyIpKSksICJzZWNzXG4iKQ0KYGBgDQoNCmByIHByb2Nlc3NpbmdUaW1lYA0KYHIgZm9ybWF0KHRpbWUuMiwgIiVZLSVtLSVkICVIJU0iKWANCg==</div>
 
 
 </div>

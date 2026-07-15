@@ -1,0 +1,489 @@
+---
+title: "Reconcile HAVV History with Recent Data"
+author: "Earl F Glynn<br><small>watchdoglab.substack.com/</small>"
+date: "<small>`r Sys.Date()`</small>"
+output:
+  html_document:
+    theme: cerulean
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    code_folding: show
+params:
+  FETCH_HISTORY:  TRUE
+---
+
+```{r setup, echo = FALSE}
+# http://biostat.mc.vanderbilt.edu/wiki/Main/KnitrHtmlTemplate
+require(Hmisc)    # provides knitrSet and other functions
+knitrSet(lang = 'markdown',   # If using blogdown: knitrSet(lang='blogdown')
+         fig.align = 'left',
+         w = 6.5,
+         h = 4.5,
+         cache = FALSE)
+```
+
+`r Hmisc::hidingTOC(buttonLabel = "Outline")`
+
+```{r startYourEngines, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  comment = NA)
+
+time.1 <- Sys.time()
+```
+
+# Setup {.tabset .tabset-fade .tabset-pills}
+
+## {.active}
+
+## Constants
+
+```{r}
+EXCEL_LIMIT <- 2^20
+```
+
+## Packages
+
+```{r Packages}
+library(tidyverse)
+library(lubridate)
+```
+
+Display formatting
+
+```{r Display}
+library(kableExtra)  # kable_styling
+```
+
+I/O
+
+```{r IO}
+library(readxl)      # read_xlsx
+library(readr)       # write_csv
+library(writexl)     # write_xlsx
+```
+
+Utilities
+
+```{r Utilities}
+library(tools)       # md5sum
+```
+
+## Helper functions
+
+```{r Helpers}
+Show <- function(data, caption="", bigMark="",
+                 height = NULL, width = NULL, ...)
+{
+  data                                       |>
+  kable("html", caption=caption,
+        format.args=list(big.mark=bigMark))  |>
+  kable_styling(bootstrap_options=c("striped", "bordered", "condensed"),
+                position="left",
+                full_width=FALSE, ...)       |>
+  scroll_box(height = height, width = width)
+}
+```
+
+# Download/archive HAVV files
+
+Starting in mid-June 2026. 
+
+Updated for HAVV history changes introduced in late June 2026.  Dropped
+creating weekly national totals since no longer in history file.
+
+From [SSA Open Data Portal](https://www.ssa.gov/data/HAVV.html)
+
+```{r}
+baseURL <- "https://www.ssa.gov/data/"
+```
+
+## History Jan 2011 to Apr 2023
+
+Changed from .xlsx to .csv file in late June 2026
+
+[Weekly-Usage](https://www.ssa.gov/data/havv-weekly-usage.csv)
+
+Optionally, verify history has not changed.
+
+```{r}
+if (params$FETCH_HISTORY)
+{
+  weeklyUsage <- "havv-weekly-usage.csv"
+  download.file(paste0(baseURL, weeklyUsage), 
+                weeklyUsage, 
+                "wget",
+                mode="wb", quiet=TRUE)
+}
+```
+
+## Monthly
+
+Unclear why SSA is introducing monthly data in June 2026.  
+
+May smooth weekly data to distort when problems are occurring. 
+
+[Monthly](https://www.ssa.gov/data/HAVV-monthly.csv)
+
+```{r}
+monthly <- "HAVV-monthly.csv"
+download.file(paste0(baseURL, monthly), 
+              monthly, 
+              "wget",
+              mode="wb", quiet=TRUE)
+```
+
+## Weekly
+
+[Weekly](https://www.ssa.gov/data/HAVV-weekly.csv)
+
+```{r}
+weekly <- "HAVV-weekly.csv"
+download.file(paste0(baseURL, weekly), 
+              weekly, 
+              "wget",
+              mode="wb", quiet=TRUE)
+```
+
+## Metadata
+
+```{r}
+if (params$FETCH_HISTORY)
+{
+  fileNames <- c(weeklyUsage, monthly, weekly) 
+} else {
+  fileNames <- c(monthly, weekly) 
+}
+
+info <-
+  file.info(fileNames)               |> 
+  rownames_to_column("Filename")     |>
+  select(Filename, size)             |>
+  mutate(md5sum = md5sum(fileNames))
+
+info |>
+  Show(bigMark = ",") 
+```
+
+Delete history file if no changes detected.
+
+```{r}
+if (params$FETCH_HISTORY && info$md5sum[1] == "66f7f8192b7479d7dee9769a09ce15a2")
+{
+  file.remove(weeklyUsage)
+}
+```
+
+# Read recent weekly file
+
+Add quantities for consistency with HAVV history file.
+
+```{r}
+recent <- 
+  read_csv(weekly, show_col_types = FALSE)  |>
+  rename(`State Name` = `AAMVA State Name`) |>      # Why is AAMVA "nonprofit in the middle" here?
+  
+  mutate(
+         `Percent No Match`       = round(100 * `No Match` / `Total Transactions`, 3),
+
+         # ignore `Multiple Mixed Match` since it's ambiguous and rarely specified
+         `Percent Match Deceased` = round(100 * (`Single Deceased Match` +
+                                                 `Multiple Deceased Match`) / Matched, 3),    
+          Year = str_sub(`Week End Date`, 1, 4) |>
+                 as.numeric()  
+        )      |>
+  arrange(`Week End Date`, `State Name` )   # Original HAVV weekly order
+ 
+nrow(recent)
+```
+
+Why does SSA put a blank line at the end of the file?
+
+```{r}
+tail(recent, 2)|> Show()
+```
+
+Remove last row
+
+```{r}
+recent <- recent |> slice( -n() )
+nrow(recent)
+```
+
+## Data integrity checks
+
+### Weeks of data
+
+This shows number of states of data by `Week End Date`.
+
+```{r}
+table(recent$`Week End Date`)
+```
+
+### States present
+
+Weeks of data by state.  
+
+```{r}
+stateCounts <- table(recent$`State Name`, useNA = "ifany")
+stateCounts
+```
+
+Will use this StateList to filter HAVV history file below.
+
+Excludes many states with little or no HAVV history.
+
+```{r}
+presentStateList <-
+  tibble(`State Name` = sort( names(stateCounts) ))
+
+nrow(presentStateList)
+```
+
+Missing states
+
+```{r}
+stateList <- read_xlsx("State-Abbr.xlsx")
+stateList |>
+  anti_join(presentStateList, by = "State Name") |>
+  Show()
+```
+
+### Overall Stats
+
+```{r}
+overallStats <-
+  recent               |>
+  summarize(
+             Records   = n(),
+             States    = n_distinct(`State Name`),
+             
+             FirstWeek = min(`Week End Date`),
+             LastWeek  = max(`Week End Date`),
+             Weeks     = n_distinct(`Week End Date`),
+
+             `Total Transactions`      = sum(`Total Transactions`),
+             Unprocessed               = sum(Unprocessed),
+             `No Match`                = sum(`No Match`),
+             Matched                   = sum(Matched,                 na.rm = TRUE),
+             `Single Alive Match`      = sum(`Single Alive Match`),
+             `Single Deceased Match`   = sum(`Single Deceased Match`, na.rm = TRUE),
+             `Multiple Alive Match`    = sum(`Multiple Alive Match`),
+             `Multiple Deceased Match` = sum(`Multiple Deceased Match`),
+             `Multiple Mixed Match`    = sum(`Multiple Mixed Match`)
+           )
+
+firstWeek <- as.character(overallStats$FirstWeek)
+lastWeek  <- as.character(overallStats$LastWeek)
+
+write_xlsx(overallStats,
+           paste0("HAVV-Recent-Overall-Stats-", firstWeek, "-thru-", lastWeek, ".xlsx"))
+
+overallStats |>
+  Show(bigMark = ",")
+```                                         
+
+
+### State Stats
+
+```{r}
+weeklyByState <-
+  recent                  |>
+  group_by(`State Name`)  |>
+  summarize(
+             # Metadata
+             Records             = n(),
+             FirstWeek           = min(`Week End Date`, na.rm = TRUE),
+             LastWeek            = max(`Week End Date`, na.rm = TRUE),
+             Weeks               = n_distinct(`Week End Date`),    
+
+             # Weekly stats
+             minTransactions     = min(`Total Transactions`, na.rm = TRUE),
+             meanTransactions    = round(mean(`Total Transactions`, na.rm = TRUE)),
+             medianTransactions  = round(median(`Total Transactions`, na.rm = TRUE)),
+             maxTransactions     = max(`Total Transactions`, na.rm = TRUE),
+
+             minNonMatch         = min(`Percent No Match`, na.rm = TRUE),
+             meanNonMatch        = round(mean(`Percent No Match`, na.rm = TRUE)),
+             medianNonMatch      = round(median(`Percent No Match`, na.rm = TRUE)),
+             maxNonMatch         = max(`Percent No Match`, na.rm = TRUE),
+
+             minMatchDeceased    = min(`Percent Match Deceased`, na.rm = TRUE),
+             meanMatchDeceased   = round(mean(`Percent Match Deceased`, na.rm = TRUE)),
+             medianMatchDeceased = round(median(`Percent Match Deceased`, na.rm = TRUE)),
+             maxMatchDeceased    = max(`Percent Match Deceased`, na.rm = TRUE),
+
+             # State stats -- redefines values, so run last
+             `Total Transactions`      = sum(`Total Transactions`),
+             Unprocessed               = sum(Unprocessed),
+             `No Match`                = sum(`No Match`),
+             Matched                   = sum(Matched,                 na.rm = TRUE),
+             `Single Alive Match`      = sum(`Single Alive Match`),
+             `Single Deceased Match`   = sum(`Single Deceased Match`, na.rm = TRUE),
+             `Multiple Alive Match`    = sum(`Multiple Alive Match`),
+             `Multiple Deceased Match` = sum(`Multiple Deceased Match`),
+             `Multiple Mixed Match`    = sum(`Multiple Mixed Match`)
+           )                     |>
+  relocate(
+            `Total Transactions`,
+            Unprocessed,
+            `No Match`,
+            Matched,
+            `Single Alive Match`,
+            `Single Deceased Match`,
+            `Multiple Alive Match`,
+            `Multiple Deceased Match`,
+            `Multiple Mixed Match`,
+            .after = Weeks)
+
+nrow(weeklyByState)
+
+write_xlsx(weeklyByState, paste0("HAVV-Recent-State-Stats-", firstWeek, "-thru-", lastWeek, ".xlsx"))
+```   
+
+### Other stats
+
+Number of states by number of weeks of data
+
+```{r}
+table(weeklyByState$Weeks, useNA = "ifany")
+```
+
+For now, let's remove states with low numbers of transactions:  Delaware (3), Hawaii (15)
+
+```{r}
+WEEK_CUTOFF <- 50  # at least this number of weeks
+weeklyByState |> filter(Weeks < WEEK_CUTOFF) |> Show()
+``` 
+
+```{r}
+weeklyByState <- 
+  weeklyByState |> 
+  filter(Records >= WEEK_CUTOFF)
+
+nrow(weeklyByState)
+```
+
+# Read HAVV history file
+
+Derived from `havv-weekly-usage.csv`, Jan. 2011 - Apr. 2023
+
+```{r}
+HISTORY_DIR <- "K:/Data-Farm/US-Government/HAVV/HAVV-History-2023-and-before/"
+history <- 
+  read_xlsx(paste0(HISTORY_DIR, 
+                   "HAVV-History-2011-01-08-thru-2023-04-29.xlsx"))  |>
+  # Use Date format instead of POSIXct
+  mutate(`Week End Date` = as.Date(`Week End Date`))         |>  
+  inner_join(presentStateList, by = "State Name")            |>
+  arrange(`Week End Date`)       # put in chronological order
+ 
+nrow(history)
+```
+
+```{r}
+table(history$`State Name`)
+```
+
+# Combine History with Recent
+
+```{r}
+havvAll <- 
+  bind_rows(history, recent) |>
+  arrange(`Week End Date`, `State Name`)
+
+dim(havvAll)
+```
+
+```{r}
+firstHAVVweek <- havvAll$`Week End Date`[1]
+firstHAVVweek 
+```
+
+Should be the recent date
+
+```{r}
+lastHAVVweek <- tail(havvAll, 1)$`Week End Date`
+lastHAVVweek
+```
+
+## Write complete History + Current file
+
+```{r}
+write_xlsx(havvAll, 
+           paste0("HAVV-Data-", firstHAVVweek, "-thru-", lastHAVVweek, ".xlsx"))
+```
+
+## Write separate state files
+
+```{r}
+STATE_FOLDER <- "State"
+if (!dir.exists(STATE_FOLDER))
+{
+  dir.create(STATE_FOLDER)
+}
+```     
+
+```{r}
+havvAll <-
+  havvAll  |>
+  arrange(`State Name`, `Week End Date`)
+
+dim(havvAll)
+```              
+
+## Split by state
+
+```{r}
+stateList <-
+  havvAll     |>
+  group_split(`State Name`)
+
+length(stateList)
+```                       
+
+Let's use `for` loop in case of problems
+
+```{r}
+for(state in 1:length(stateList))
+{
+  stateHAVV <- stateList[[state]]
+  stateName <- stateHAVV$`State Name`[1]
+
+  write_xlsx(stateHAVV,
+             paste0(STATE_FOLDER,
+                    "/", stateName,
+                    "-HAVV-", stateHAVV$`Week End Date`[1], 
+                    "-thru-", tail(stateHAVV, 1)$`Week End Date`[1],
+                    ".xlsx"))
+  
+  cat(stateName, nrow(stateHAVV), "\n")
+}
+```     
+
+# Epilog {.tabset .tabset-fade .tabset-pills}
+
+## {.active}
+
+## Session Info
+
+```{r devtoolsSessionInfo}
+devtools::session_info()
+```
+
+</div>
+
+```{r epilogDeltaTime, echo=FALSE}
+time.2 <- Sys.time()
+processingTime <- paste("Processing time:", sprintf("%.1f",
+                        as.numeric(difftime(time.2,
+                                            time.1, units="secs"))), "secs\n")
+```
+
+`r processingTime`
+`r format(time.2, "%Y-%m-%d %H%M")`
+
