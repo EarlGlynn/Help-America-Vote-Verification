@@ -3,6 +3,7 @@
 Related technical article:
 
 [New Help America Vote Verification files from Social Security Administration in June 2026](https://watchdoglab.substack.com/p/new-help-america-vote-verification)
+
 *SSA introduced new files in June after failing to update machine readable HAVV files for over a year*
 
 ---
@@ -37,13 +38,13 @@ Plots for other states can be [viewed in this folder](https://github.com/EarlGly
 
 ![alt text](graphics/Alabama-2011-2026.png "HAVV Transactions / No Match / Deceased Match")
 
-### Alabama 2011 - 2026 HAVV Data Series
+### Alabama 2019 - 2026 HAVV Data Series
 
-![alt text](graphics/Alabama-2011-2026.png "HAVV Transactions / No Match / Deceased Match")
+![alt text](graphics/Alabama-2019-2026.png "HAVV Transactions / No Match / Deceased Match")
 
-### Alabama 2011 - 2026 HAVV Data Series
+### Alabama 2023 - 2026 HAVV Data Series
 
-![alt text](graphics/Alabama-2011-2026.png "HAVV Transactions / No Match / Deceased Match")
+![alt text](graphics/Alabama-2023-2026.png "HAVV Transactions / No Match / Deceased Match")
 
 ---
 
